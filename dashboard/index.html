@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Launch Radar - protokol tanpa token, diperingkat</title>
+<title>Token Launch Radar - tokenless protocols, ranked</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -12,12 +12,12 @@
     <div class="mark">$&gt;_</div>
     <div>
       <h1>TOKEN LAUNCH RADAR</h1>
-      <p class="tag">Protokol tanpa token - diperingkat nilai luncur tersirat, peluang token, verdict farm, dan rencana farm.</p>
+      <p class="tag">Tokenless protocols, ranked by implied launch value, token odds, farm verdict and farm plan.</p>
     </div>
   </div>
   <div class="meta">
-    <div><span class="k">DATA PER</span><strong id="asOf">-</strong></div>
-    <div><span class="k">PROTOKOL</span><strong id="statProtocols">-</strong></div>
+    <div><span class="k">AS OF</span><strong id="asOf">-</strong></div>
+    <div><span class="k">PROTOCOLS</span><strong id="statProtocols">-</strong></div>
     <div><span class="k">BOARD</span><strong id="statBoard">-</strong></div>
     <div><span class="k">WATCHLIST</span><strong id="statWatch">-</strong></div>
     <div><span class="k">FARM NOW</span><strong id="statFarmNow">-</strong></div>
@@ -27,27 +27,27 @@
 <section class="modelbar">
   <div class="formula">
     <span class="k">MODEL</span>
-    <code>implied = 10^(a + b|log10 TVL + efek kategori) x peluang token</code>
+    <code>implied = 10^(a + b|log10 TVL + category effect) x token odds</code>
   </div>
-  <p class="modelnote">Kurva 94 comps; efek kategori disusutkan; peluang dari umur dan ukuran.</p>
+  <p class="modelnote">94-comp curve; shrunk category effects; odds from age and size.</p>
 </section>
 
-<nav class="tabs" aria-label="Tampilan">
-  <button id="tabBoard" class="tab active" type="button">Board pre-token</button>
-  <button id="tabLedger" class="tab" type="button">Ledger - semua protokol</button>
+<nav class="tabs" aria-label="Views">
+  <button id="tabBoard" class="tab active" type="button">Pre-token board</button>
+  <button id="tabLedger" class="tab" type="button">Ledger - all protocols</button>
   <button id="tabLive" class="tab" type="button">Live token - priced comps</button>
-  <button id="tabModel" class="tab" type="button">Model &amp; validasi</button>
+  <button id="tabModel" class="tab" type="button">Model &amp; validation</button>
 </nav>
 
 <section id="controls" class="controls">
-  <label class="field grow">Cari
-    <input id="q" type="search" placeholder="Nama atau slug protokol..." autocomplete="off">
+  <label class="field grow">Search
+    <input id="q" type="search" placeholder="Protocol name or slug..." autocomplete="off">
   </label>
-  <label class="field">Kategori
-    <select id="category"><option value="">Semua kategori</option></select>
+  <label class="field">Category
+    <select id="category"><option value="">All categories</option></select>
   </label>
   <label class="field">Chain
-    <select id="chain"><option value="">Semua chain</option></select>
+    <select id="chain"><option value="">All chains</option></select>
   </label>
   <span class="field">Tier
     <span class="chips" id="tierChips"></span>
@@ -58,19 +58,19 @@
   <label class="field">Drop share (%)
     <input id="dropShare" type="number" min="1" max="50" step="0.5" value="7.5">
   </label>
-  <label class="field">Horizon (minggu)
+  <label class="field">Horizon (weeks)
     <input id="horizon" type="number" min="1" max="52" step="1" value="12">
   </label>
-  <label class="check"><input id="watchOnly" type="checkbox"> Hanya watchlist</label>
-  <label class="field">Urutkan
+  <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+  <label class="field">Sort by
     <select id="sortSel">
-      <option value="implied_value_usd">Nilai tersirat</option>
-      <option value="net_hour">Net / jam</option>
-      <option value="net_month">Net / bulan</option>
-      <option value="net_after">Net setelah T-bill</option>
-      <option value="token_odds">Peluang token</option>
+      <option value="implied_value_usd">Implied value</option>
+      <option value="net_hour">Net / hour</option>
+      <option value="net_month">Net / month</option>
+      <option value="net_after">Net after T-bill</option>
+      <option value="token_odds">Token odds</option>
       <option value="tvl_usd">TVL</option>
-      <option value="name">Nama</option>
+      <option value="name">Name</option>
     </select>
   </label>
   <span class="exportbtns">
@@ -86,18 +86,18 @@
 <main>
   <section id="boardView">
     <div class="boardtop">
-      <section class="radar-mini" aria-label="Radar tiga teratas">
-        <h2>Radar - tiga teratas</h2>
+      <section class="radar-mini" aria-label="Radar - top three">
+        <h2>Radar - top three</h2>
         <div class="radarbox"><div id="radarChart"></div><div id="radarLegend"></div></div>
       </section>
     <section id="marginalsBox" class="marginals" aria-label="Closest marginals">
       <h2>Closest marginals</h2>
-      <p class="hint">Lima Marginal terdekat dengan Farm now.</p>
+      <p class="hint">Five Marginals closest to Farm now.</p>
       <div class="tablewrap slim">
         <table id="margTable">
           <thead><tr>
-            <th>Protokol</th><th class="num">Implied</th><th class="num">Modelled drop</th>
-            <th class="num">Net of fees</th><th class="num">Net / jam</th><th>Hurdle</th>
+            <th>Protocol</th><th class="num">Implied</th><th class="num">Modelled drop</th>
+            <th class="num">Net of fees</th><th class="num">Net / hour</th><th>Hurdle</th>
           </tr></thead>
           <tbody id="margBody"></tbody>
         </table>
@@ -108,36 +108,36 @@
       <table id="boardTable">
         <thead><tr>
           <th data-sort="rank" class="num sortable"># / range</th>
-          <th data-sort="name" class="sortable">Protokol</th>
+          <th data-sort="name" class="sortable">Protocol</th>
           <th data-sort="tvl_usd" class="num sortable">TVL</th>
-          <th data-sort="change_7d" class="num sortable">7 hari</th>
-          <th data-sort="age_days" class="num sortable">Umur tanpa token</th>
-          <th data-sort="token_odds" class="num sortable">Peluang</th>
-          <th data-sort="value_if_launches" class="num sortable">Jika luncur</th>
-          <th data-sort="implied_value_usd" class="num sortable">Nilai tersirat | P25-P75</th>
+          <th data-sort="change_7d" class="num sortable">7 days</th>
+          <th data-sort="age_days" class="num sortable">Age without token</th>
+          <th data-sort="token_odds" class="num sortable">Odds</th>
+          <th data-sort="value_if_launches" class="num sortable">If it launches</th>
+          <th data-sort="implied_value_usd" class="num sortable">Implied value | P25-P75</th>
           <th data-sort="net_after" class="num sortable">Verdict | net</th>
-          <th data-sort="net_hour" class="num sortable">Net / jam</th>
-          <th data-sort="net_month" class="num sortable">Net / bln</th>
+          <th data-sort="net_hour" class="num sortable">Net / hour</th>
+          <th data-sort="net_month" class="num sortable">Net / month</th>
         </tr></thead>
         <tbody id="boardBody"></tbody>
       </table>
     </div>
-    <p class="hint">Klik judul kolom untuk mengurutkan; klik baris untuk detail.</p>
+    <p class="hint">Click a column header to sort; click a row for detail.</p>
 
   </section>
 
   <section id="detailView" class="detail" hidden>
-    <button id="backBtn" class="back" type="button">← Kembali ke board</button>
+    <button id="backBtn" class="back" type="button">← Back to board</button>
     <div id="detailBody"></div>
   </section>
 
   <section id="ledgerView" hidden>
-    <p class="livewarn">LEDGER - semua 758 protokol snapshot, TVL terbesar dulu. Status: pre-token = di board; live = sudah punya token; excluded = dikeluarkan aturan eksklusi watchlist. Bukan peringkat.</p>
+    <p class="livewarn">LEDGER - all 758 snapshot protocols, largest TVL first. pre-token = on the board; live = has a token; excluded = removed by the watchlist rule. Not a ranking.</p>
     <div class="tablewrap">
       <table id="ledgerTable">
         <thead><tr>
-          <th class="num">#</th><th>Protokol</th><th>Kategori</th><th>Chain</th>
-          <th class="num">TVL</th><th class="num">7 hari</th><th class="num">Market cap</th><th class="num">Umur</th><th>Status</th>
+          <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chain</th>
+          <th class="num">TVL</th><th class="num">7 days</th><th class="num">Market cap</th><th class="num">Age</th><th>Status</th>
         </tr></thead>
         <tbody id="ledgerBody"></tbody>
       </table>
@@ -145,24 +145,24 @@
   </section>
 
   <section id="liveView" hidden>
-    <p class="livewarn">PRICED COMPS - 94 protokol bertoken pembanding model. Angka di sini market cap pasar, bukan nilai tersirat. Kolom "model (LOO)" = prediksi kurva bila protokol itu dikeluarkan dari pemasangan kurva.</p>
+    <p class="livewarn">PRICED COMPS - 94 tokened protocols the model compares against. Figures here are market caps, not implied values. "Model (LOO)" = the curve's prediction with that protocol left out of the fit.</p>
     <div class="tablewrap">
       <table id="liveTable">
         <thead><tr>
-          <th class="num">#</th><th>Protokol</th><th>Kategori</th><th>Chain</th>
+          <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chain</th>
           <th class="num">TVL</th><th class="num">Market cap</th><th class="num">Multiple</th>
           <th class="num">Model (LOO)</th><th class="num">Miss</th>
         </tr></thead>
         <tbody id="liveBody"></tbody>
       </table>
     </div>
-    <h2 id="excludedHeading">Tidak diperingkat - produk wrapped/staked/bridge</h2>
-    <p class="livewarn">TERCATAT TANPA TOKEN, TAPI TIDAK DIPERINGKAT. Protokol di bawah ini dikeluarkan dari board oleh aturan eksklusi watchlist - kategori bridge/staking/CEX, kata wrapped/staked/staking, penanda versi, atau awalan exchange. Bukan peringkat, tanpa rencana farm.</p>
+    <h2 id="excludedHeading">Not ranked - wrapped/staked/bridge products</h2>
+    <p class="livewarn">RECORDED WITHOUT A TOKEN, BUT NOT RANKED. The protocols below were removed from the board by the watchlist rule - bridge/staking/CEX categories, wrapped/staked/staking words, version markers, exchange prefixes. Not a ranking, no farm plan.</p>
     <div class="tablewrap">
       <table id="excludedTable">
         <thead><tr>
-          <th class="num">#</th><th>Protokol</th><th>Kategori</th><th>Chain</th>
-          <th class="num">TVL</th><th class="num">7 hari</th><th>Alasan tidak diperingkat</th>
+          <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chain</th>
+          <th class="num">TVL</th><th class="num">7 days</th><th>Reason not ranked</th>
         </tr></thead>
         <tbody id="excludedBody"></tbody>
       </table>
@@ -170,32 +170,32 @@
   </section>
 
   <section id="modelView" hidden>
-    <h2>Model &amp; validasi</h2>
-    <p>Semua angka dihitung dari snapshot yang sama, supaya juri bisa memeriksa klaim radar.</p>
+    <h2>Model &amp; validation</h2>
+    <p>All figures come from the same snapshot, so judges can check the radar's claims.</p>
     <div id="modelCurve"></div>
-    <h2>Kurva ukuran</h2>
+    <h2>Size curve</h2>
     <div class="chartbox"><div id="curveChart"></div>
-      <p class="hint">Titik = comps; garis = kurva; pita = P25-P75.</p>
+      <p class="hint">Points = comps; line = curve; band = P25-P75.</p>
     </div>
-    <h2>Peluang token</h2>
+    <h2>Token odds</h2>
     <div id="modelOdds"></div>
     <div class="tablewrap slim">
       <table id="oddsTable">
-        <thead><tr><th>Umur tanpa token</th><th class="num">Peers</th><th class="num">Bertoken</th><th class="num">Rate</th></tr></thead>
+        <thead><tr><th>Age without token</th><th class="num">Peers</th><th class="num">With token</th><th class="num">Rate</th></tr></thead>
         <tbody id="oddsBody"></tbody>
       </table>
     </div>
-    <h2>Efek kategori</h2>
+    <h2>Category effects</h2>
     <div id="modelEffects"></div>
     <div class="tablewrap slim">
       <table id="effectTable">
-        <thead><tr><th>Kategori</th><th class="num">Efek (dex)</th><th class="num">Faktor</th><th class="num">Pembanding</th><th class="num">Median residu</th><th class="num">Bobot</th></tr></thead>
+        <thead><tr><th>Category</th><th class="num">Effect (dex)</th><th class="num">Factor</th><th class="num">Comps</th><th class="num">Median residual</th><th class="num">Weight</th></tr></thead>
         <tbody id="effectBody"></tbody>
       </table>
     </div>
-    <h2>Yang diuji, tapi tidak dipakai</h2>
+    <h2>Tested, but not used</h2>
     <div id="modelTested"></div>
-    <h2>Biaya gas per transaksi</h2>
+    <h2>Gas cost per transaction</h2>
     <div id="modelGas"></div>
     <div class="tablewrap slim">
       <table id="gasTable">
@@ -203,26 +203,26 @@
         <tbody id="gasBody"></tbody>
       </table>
     </div>
-    <h2>Batas &amp; yang masih belum cocok</h2>
+    <h2>Limits &amp; mismatches</h2>
     <div id="modelGaps"></div>
   </section>
 
   <section class="method">
-    <h2>Metode</h2>
-    <p>Pra-token: snapshot mencatat <b>mcap, gecko_id, dan symbol semuanya kosong</b>. Board memuat <b>seluruh 198 protokol pra-token yang bisa diperingkat</b> (40 watchlist + sisanya). Tidak diperingkat bila mengikuti <b>aturan eksklusi watchlist snapshot</b>: kategori Bridge, Canonical Bridge, Liquid Staking, Liquid Restaking, Restaked BTC atau CEX; nama berakhiran penanda versi; kata utuh wrapped, staked atau staking; atau diawali nama exchange. Umur dari <i>listed_at</i>; bila kosong, peluang memakai rate peers.</p>
-    <p><b>Kurva ukuran.</b> log10 market cap = a + b x log10 TVL, OLS dari 94 priced comps. R2 kecil - TVL menjelaskan sedikit nilai token, jadi tiap nilai tersirat membawa interval bootstrap.</p>
-    <p><b>Efek kategori.</b> Median residu kategori, disusutkan ke nol, bobot n/(n+k), tau = 0,25 dex. Satu pembanding hampir seluruhnya disusutkan; tanpa pembanding, efek nol. Tanpa median grup, tanpa batas bawah.</p>
-    <p><b>Peluang token.</b> Regresi logistik umur dan log10 TVL, pada 614 peers. Pertumbuhan 7 hari dan jumlah chain diuji, tidak dipakai (tab Model &amp; validasi).</p>
-    <p><b>Ekonomi farm.</b> Deposit plan = min(plan cap, 0,02% x TVL); modelled drop = (deposit/TVL) x drop share x implied; fees = jumlah transaksi x gas chain termurah - jumlah transaksi itu jumlah kolom TX tabel farm plan, ditampilkan di samping biaya; T-bill carry = deposit x 4% x horizon/52; net of fees = drop - fees; net setelah T-bill = net of fees - carry; net/jam = net of fees / jam hands-on; net/bulan = net setelah T-bill / bulan horizon (12 minggu = 2,77 bulan). Verdict: Farm now bila net setelah T-bill &gt; 0, Marginal bila drop menutup fees tapi tidak carry, Skip bila tidak menutup fees. Break-even dan exit trigger dari angka yang sama.</p>
-    <p><b>Grafik radar.</b> Tiga teratas pada 8 sumbu 0-1 dari angka board yang sama: TVL, peluang, nilai tersirat (log, min-max board), pertumbuhan 7 hari (+/-30%, kosong = 0,5), umur (/ maks), chain (log / log maks), efek kategori (dex+0,5), net/bulan (min-max board, plan default). Bukan skor baru.</p>
-    <p><b>Catatan soal bridge dan produk wrapped/staked.</b> Board hanya memuat protokol pra-token yang lolos aturan eksklusi watchlist. Produk yang dikeluarkan tampil di tab <b>Live token</b> pada bagian "Tidak diperingkat", lengkap dengan aturan yang mengeluarkannya.</p>
+    <h2>Method</h2>
+    <p>Pre-token: the snapshot records <b>mcap, gecko_id and symbol all empty</b>. The board holds <b>all 198 rankable pre-token protocols</b> (40 watchlist + the rest). Not ranked if it follows the <b>snapshot watchlist exclusion rule</b>: Bridge, Canonical Bridge, Liquid Staking, Liquid Restaking, Restaked BTC or CEX categories; a name ending in a version marker; a whole word wrapped, staked or staking; or an exchange-name prefix. Age comes from <i>listed_at</i>; if empty, odds use the peer rate.</p>
+    <p><b>Size curve.</b> log10 market cap = a + b x log10 TVL, OLS on 94 priced comps. R2 is small - TVL explains little of token value, so every implied value carries a bootstrap interval.</p>
+    <p><b>Category effects.</b> Category median residual, shrunk to zero, weight n/(n+k), tau = 0.25 dex. One comp is almost fully shrunk; no comps, zero effect. No group medians, no floor.</p>
+    <p><b>Token odds.</b> Logistic regression on age and log10 TVL, on 614 peers. 7-day growth and chain count were tested, not used (Model &amp; validation tab).</p>
+    <p><b>Farm economics.</b> Plan deposit = min(plan cap, 0.02% x TVL); modelled drop = (deposit/TVL) x drop share x implied; fees = transaction count x cheapest-chain gas - that count is the TX column total of the farm plan table, shown beside the cost; T-bill carry = deposit x 4% x horizon/52; net of fees = drop - fees; net after T-bill = net of fees - carry; net/hour = net of fees / hands-on hours; net/month = net after T-bill / horizon months (12 weeks = 2.77 months). Verdict: Farm now if net after T-bill &gt; 0, Marginal if the drop covers fees but not carry, Skip if it does not cover fees. Break-even and exit trigger use the same figures.</p>
+    <p><b>Radar chart.</b> Top three on 8 axes 0-1 from the same board figures: TVL, odds, implied value (log, board min-max), 7-day growth (+/-30%, missing = 0.5), age (/ max), chains (log / log max), category effect (dex+0.5), net/month (board min-max, default plan). Not a new score.</p>
+    <p><b>On bridges and wrapped/staked products.</b> The board holds only pre-token protocols that pass the watchlist exclusion rule. Excluded products appear in the <b>Live token</b> tab under "Not ranked", with the rule that excluded them.</p>
     <h2>Disclaimer</h2>
-    <p>"Tidak tercatat punya token" bukan "tidak punya token" - snapshot hanya mencatat apa yang direkam DefiLlama pada tanggal data. Nilai tersirat adalah klaim entri ini dari TVL dan umur protokol, bukan prediksi token akan terbit atau harganya nanti. Rencana farm adalah langkah umum dari angka snapshot, bukan nasihat keuangan. Periksa halaman resmi protokol sebelum mengirim dana.</p>
+    <p>"Not recorded as having a token" is not "has no token" - the snapshot only records what DefiLlama recorded on the data date. Implied value is this entry's claim from protocol TVL and age, not a prediction that a token will launch or what it will be worth. A farm plan is generic steps from snapshot figures, not financial advice. Check the protocol's official page before sending funds.</p>
   </section>
 </main>
 
 <footer>
-  <span>Token Launch Radar - data per <span id="footAsOf">-</span> | floor $50 jt.</span>
+  <span>Token Launch Radar - data as of <span id="footAsOf">-</span> | floor $50M.</span>
 </footer>
 
 <script src="../data.js"></script>

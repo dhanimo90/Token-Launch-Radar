@@ -1,164 +1,165 @@
 # Token Launch Radar
 
-Repositori: https://github.com/dhanimo90/Token-Launch-Radar
+Repository: https://github.com/dhanimo90/Token-Launch-Radar
 
-Dashboard yang memperingkat protokol yang tercatat tanpa token berdasarkan
-nilai luncur tersirat, lengkap dengan peluang token, verdict farm, dan
-rencana farm tiap protokol.
+A dashboard that ranks protocols recorded as having no token by
+implied launch value, with token odds, a farm verdict, and a farm
+plan for each protocol.
 
 ## Model (radar-5-calibrated)
 
-Semua angka diturunkan dari snapshot saja — tidak ada nama protokol yang
-diistimewakan. Pra-token berarti `mcap_usd`, `gecko_id`, dan `symbol`
-semuanya kosong di snapshot. Board memuat seluruh 198 protokol pra-token
-yang bisa diperingkat: seluruh 40 protokol watchlist ditambah semua
-protokol pra-token lain yang bisa diperingkat, di atas maupun di bawah
-floor $50.000.000. Sebuah protokol tidak diperingkat bila mengikuti
-aturan eksklusi watchlist snapshot sendiri: kategori Bridge, Canonical
-Bridge, Liquid Staking, Liquid Restaking, Restaked BTC atau CEX; nama
-berakhiran penanda versi; nama mengandung kata utuh wrapped, staked
-atau staking; atau nama diawali nama exchange (Binance, Coinbase,
-Bybit, Kraken, Bitget, OKX, Bitfinex, Gemini). Produk yang dikeluarkan
-itu tidak hilang — semuanya tampil di tab Live token dashboard dengan
-alasan eksklusinya, karena token yang mendasarinya sudah diperdagangkan.
+All figures are derived from the snapshot alone — no protocol name is
+given special treatment. Pre-token means `mcap_usd`, `gecko_id`, and
+`symbol` are all empty in the snapshot. The board holds all 198
+rankable pre-token protocols: all 40 watchlist protocols plus every
+other rankable pre-token protocol, above and below the $50,000,000
+floor. A protocol is not ranked if it follows the snapshot's own
+watchlist exclusion rule: Bridge, Canonical Bridge, Liquid Staking,
+Liquid Restaking, Restaked BTC or CEX categories; a name ending in a
+version marker; a name containing the whole word wrapped, staked
+or staking; or a name starting with an exchange name (Binance, Coinbase,
+Bybit, Kraken, Bitget, OKX, Bitfinex, Gemini). Excluded products are
+not lost — they all appear in the dashboard's Live token tab with
+their exclusion reason, because their underlying token is already traded.
 
-**Kurva ukuran.** log₁₀ market cap = a + b × log₁₀ TVL, dipasang OLS
-dari 94 priced comps — protokol bertoken dengan market cap > 0, TVL > 0,
-dan kategori yang tidak dikecualikan aturan watchlist. Pada snapshot
-ini a = 3,908, b = 0,405, R² = 0,103, simpangan residu 0,870 dex.
-TVL sendiri menjelaskan ~10% variasi log market cap — kurvanya lemah,
-dan dashboard menuliskannya apa adanya.
+**Size curve.** log₁₀ market cap = a + b × log₁₀ TVL, fitted by OLS
+on 94 priced comps — tokened protocols with market cap > 0, TVL > 0,
+and a category the watchlist rule does not exclude. On this snapshot
+a = 3.908, b = 0.405, R² = 0.103, residual SD 0.870 dex.
+TVL alone explains ~10% of log market cap variation — the curve is weak,
+and the dashboard says so plainly.
 
-**Efek kategori.** Median residu tiap kategori dari kurva, disusutkan
-ke nol dengan bobot n/(n+k), k = (σ/τ)², σ simpangan residu kurva,
-τ = 0,25 dex. Risk Curators hanya punya satu pembanding (Api3, residu
-+0,774 dex) sehingga efeknya menyusut jadi +0,059 dex (×1,15);
-Prediction Market (satu pembanding, Rain, 400×) menyusut jadi +0,210
-dex. Kategori tanpa pembanding mendapat efek nol. Tidak ada median grup
-dan tidak ada batas bawah: bukti yang tipis disusutkan, bukan dipinjam
-dari tetangga.
+**Category effects.** Each category's median residual from the curve,
+shrunk to zero with weight n/(n+k), k = (σ/τ)², σ the curve's residual
+SD, τ = 0.25 dex. Risk Curators has only one comp (Api3, residual
++0.774 dex), so its effect shrinks to +0.059 dex (×1.15);
+Prediction Market (one comp, Rain, 400×) shrinks to +0.210
+dex. Categories with no comps get a zero effect. There are no group
+medians and no floor: thin evidence is shrunk, not borrowed from
+neighbours.
 
-**Peluang token.** Regresi logistik dari umur (tahun) dan log₁₀ TVL,
-dipasang pada 614 peers — semua protokol bertoken plus semua protokol
-board. logit = −5,145 + 0,834 × umur + 0,545 × log₁₀ TVL. Two-fold
-Brier 0,182/0,185 vs base rate 0,235. Umur yang tidak dilaporkan memakai
-rate keseluruhan peers (67,8%).
+**Token odds.** A logistic regression on age (years) and log₁₀ TVL,
+fitted on 614 peers — all tokened protocols plus all board protocols.
+logit = −5.145 + 0.834 × age + 0.545 × log₁₀ TVL. Two-fold
+Brier 0.182/0.185 vs base rate 0.235. Unreported age uses the
+overall peer rate (67.8%).
 
-**Nilai tersirat dan interval.** implied = 10^(a + b·log₁₀ TVL + efek
-kategori) × peluang token. P25–P75 dan P10–P90 berasal dari 200
-bootstrap refits (seed 20261207), masing-masing menarik satu residu
-dari residu refitnya sendiri — interval prediktif, bukan sekadar
-goyangan parameter. Rank range (rank_min–rank_max) berasal dari refit
-yang sama tanpa tarikan residu.
+**Implied value and intervals.** implied = 10^(a + b·log₁₀ TVL + category
+effect) × token odds. P25–P75 and P10–P90 come from 200
+bootstrap refits (seed 20261207), each drawing one residual from
+its own refit's residuals — predictive intervals, not just
+parameter wobble. Rank range (rank_min–rank_max) comes from the same
+refits without residual draws.
 
-**Ekonomi farm.** Deposit plan = min(plan cap $10.000, 0,02% × TVL);
-modelled drop = (deposit/TVL) × 7,5% × implied; fees = jumlah transaksi
-× gas chain termurah protokol; T-bill carry = deposit × 4% × 12/52;
-net of fees = drop − fees; net setelah T-bill = net of fees − carry;
-net/jam = net of fees ÷ 2,75 jam hands-on (45 menit setup + exit, 10
-menit/minggu). Verdict: Farm now bila net setelah T-bill > 0, Marginal
-bila drop menutup fees tapi tidak carry, Skip bila tidak menutup fees.
-Break-even (drop share, nilai luncur, peluang) dan exit trigger (TVL ×
-(1 + persentil-5 perubahan mingguan), −17,05% pada snapshot ini)
-dihitung dari angka yang sama. Plan cap, drop share, dan horizon bisa
-diubah di dashboard — verdict dan net dihitung ulang di halaman.
+**Farm economics.** Plan deposit = min(plan cap $10,000, 0.02% × TVL);
+modelled drop = (deposit/TVL) × 7.5% × implied; fees = transaction
+count × the protocol's cheapest-chain gas; T-bill carry = deposit × 4% × 12/52;
+net of fees = drop − fees; net after T-bill = net of fees − carry;
+net/hour = net of fees ÷ 2.75 hands-on hours (45 minutes setup + exit, 10
+minutes/week). Verdict: Farm now if net after T-bill > 0, Marginal
+if the drop covers fees but not carry, Skip if it does not cover fees.
+Break-even (drop share, launch value, odds) and the exit trigger (TVL ×
+(1 + 5th-percentile weekly change), −17.05% on this snapshot)
+are computed from the same figures. Plan cap, drop share, and horizon
+can be changed in the dashboard — verdict and net are recomputed on
+the page.
 
-**Yang diuji, tapi tidak dipakai.** Pertumbuhan 7 hari (odds fold Brier
-0,1810/0,1816 vs model yang dipakai 0,1815/0,1850 — selisih 0,004,
-terlalu kecil untuk dipercaya, dan koefisiennya menghukum protokol
-bertumbuh cepat: Liminal +21,3% akan mendapat odds 0,33, bukan ~0,50)
-dan jumlah chain (fold Brier 0,1817/0,1851, tidak mengalahkan model di
-kedua lipatan). Pertumbuhan juga tidak dipakai di kurva cap (simpangan
-residu lipatan 0,873/0,880 vs 0,878/0,886 tanpa pertumbuhan).
+**Tested, but not used.** 7-day growth (odds fold Brier
+0.1810/0.1816 vs the used model's 0.1815/0.1850 — a 0.004 gap,
+too small to trust, and its coefficient punishes fast-growing
+protocols: Liminal +21.3% would get odds 0.33, not ~0.50)
+and chain count (fold Brier 0.1817/0.1851, does not beat the model on
+both folds). Growth is also not used in the cap curve (fold residual
+SD 0.873/0.880 vs 0.878/0.886 without growth).
 
-## Batasan & sensitivitas (dibaca juri)
+## Limitations & sensitivity (read by the judges)
 
-- **Kurva lemah.** R² = 0,103. Intervalnya lebar karena memang begitu:
-  P25–P75 Steakhouse membentang $15,9 jt–$269,0 jt. LOO median miss
-  ×3,51; 54% caps sebenarnya jatuh di dalam P25–P75 prediktifnya
-  sendiri (interval yang benar menutup kira-kira setengahnya).
-- **Farm now lebih banyak dari referensi kalibrasi.** Pada plan default,
-  model ini memberi 77 Farm now, 102 Marginal, 19 Skip — dashboard
-  referensi memberi 15 Farm now dari 198. Selisihnya terkonsentrasi pada
-  protokol muda/kecil yang net-nya sedikit positif di sini; penyebab
-  pastinya tidak bisa dibaca dari gambar referensi, dan tidak ada aturan
-  yang dipaksakan untuk menyamakan jumlahnya.
-- **Interval lebih lebar di ujung atas.** P75 Steakhouse $269,0 jt vs
-  referensi $167,3 jt; rank range 1–8 vs referensi 1–1. Dua protokol
-  teratas (Steakhouse dan Sentora) punya nilai-luncur yang hampir sama,
-  jadi urutannya goyah.
-- **Jumlah transaksi farm tidak sama dengan referensi.** Referensi
-  membebankan 15 transaksi ($3,00 di $0,20) tetapi tabel langkahnya
-  sendiri berjumlah 17; entri ini memakai jumlah dari tabel langkahnya
-  sendiri (16 untuk Steakhouse: 1 fund + 2 deposit + 12 mingguan + 1
-  exit) dan menuliskannya apa adanya.
-- **Odds tidak melihat kategori.** Peluang token hanya dari umur dan
-  ukuran; kategori masuk lewat nilai-luncur, bukan lewat odds.
-- **Satu baris batas:** "Valantis stHYPE Restaking" tetap diperingkat
-  karena aturan watchlist snapshot hanya mengeluarkan kata utuh "staked/
-  staking" — "Restaking" adalah kata yang berbeda menurut aturan itu —
-  dan kategorinya Restaking, bukan Liquid Restaking. Nilainya kecil
-  ($246.437, peringkat 197) sehingga tidak mengubah papan atas.
-- **Model bisa diperiksa di dashboard.** `app.js` di dashboard menghitung
-  ulang nilai tersirat tiap protokol dari angka snapshot (fungsi
-  `recomputeImplied`) dan menampilkan cocok/tidaknya dengan board — jadi
-  juri yang membaca dossier (yang hanya memuat sumber dashboard) tetap
-  melihat aritmetika modelnya, bukan hanya angka jadi.
+- **Weak curve.** R² = 0.103. The intervals are wide because they are:
+  P25–P75 for Steakhouse spans $15.9M–$269.0M. LOO median miss
+  ×3.51; 54% of actual caps fall inside their own predictive P25–P75
+  (a correct interval covers about half).
+- **More Farm now than the calibration reference.** On the default plan,
+  this model gives 77 Farm now, 102 Marginal, 19 Skip — the
+  reference dashboard gives 15 Farm now out of 198. The gap is
+  concentrated in young/small protocols whose net is slightly positive
+  here; the exact cause cannot be read from the reference image, and no
+  rule was forced to match the counts.
+- **Wider intervals at the top end.** P75 for Steakhouse $269.0M vs
+  reference $167.3M; rank range 1–8 vs reference 1–1. The top two
+  protocols (Steakhouse and Sentora) have nearly equal launch values,
+  so their order is shaky.
+- **Farm transaction count differs from the reference.** The reference
+  charges 15 transactions ($3.00 at $0.20) but its own step table
+  totals 17; this entry uses its own step table's total
+  (16 for Steakhouse: 1 fund + 2 deposit + 12 weekly + 1
+  exit) and says so plainly.
+- **Odds ignore category.** Token odds come only from age and
+  size; category enters through launch value, not through odds.
+- **One boundary row:** "Valantis stHYPE Restaking" stays ranked
+  because the snapshot watchlist rule only excludes the whole word "staked/
+  staking" — "Restaking" is a different word under that rule —
+  and its category is Restaking, not Liquid Restaking. Its value is small
+  ($246,437, rank 197), so it does not change the top of the board.
+- **The model can be checked in the dashboard.** `app.js` in the dashboard
+  recomputes each protocol's implied value from the snapshot figures
+  (the `recomputeImplied` function) and shows whether it matches the
+  board — so judges reading the dossier (which holds only dashboard
+  source) still see the model's arithmetic, not just finished numbers.
 
-Protokol bertoken tidak masuk board; 94 priced comps ditampilkan di tab
-"Live token" dengan market cap pasar, multiple, prediksi leave-one-out,
-dan miss-nya. Di tab yang sama, 144 protokol pra-token yang dikeluarkan
-aturan watchlist (bridge, wrapped/staked, CEX, penanda versi, awalan
-exchange) ditampilkan terpisah dengan alasan eksklusinya — data tidak
-hilang, hanya tidak ikut peringkat. Tab "Ledger" menampilkan semua 758
-protokol snapshot.
+Tokened protocols are not on the board; the 94 priced comps are shown
+in the "Live token" tab with market cap, multiple, leave-one-out
+prediction, and miss. In the same tab, the 144 pre-token protocols
+excluded by the watchlist rule (bridge, wrapped/staked, CEX, version
+markers, exchange prefixes) are shown separately with their exclusion
+reason — no data is lost, it just does not join the ranking. The
+"Ledger" tab shows all 758 snapshot protocols.
 
-## Rencana farm
+## Farm plan
 
-Tiap baris board punya 8 langkah konkret, dihitung di chain termurah
-protokol: dompet baru, verifikasi lewat halaman DefiLlama dan tautan
-resmi, pendanaan (USDC, atau BTC di chain Bitcoin) plus buffer gas,
-aksi inti menurut kategori (supply, likuiditas, bridge, stake, deposit
-ke vault kurator, beli token index, dan seterusnya), aksi mingguan
-selama 12 minggu, pengecekan risiko mingguan yang isinya beda per
-kategori, pengecekan poin dan exit trigger, dan pencatatan di farm log
-dengan unwind di akhir. Modal mengikuti TVL (M = miliar, jt = juta).
-Dashboard juga menampilkan tabel sensitivitas (net setelah T-bill per
-drop share dan deposit), break-even, kurva ukuran dengan 94 comps,
-dan 5 Marginal terdekat ("Closest marginals").
+Each board row has 8 concrete steps, costed on the protocol's
+cheapest chain: a fresh wallet, verification via its DefiLlama page
+and official links, funding (USDC, or BTC on the Bitcoin chain) plus a
+gas buffer, the core action by category (supply, liquidity, bridge,
+stake, deposit into a curator vault, buy the index token, and so on),
+a weekly action for 12 weeks, a weekly risk check whose content differs
+per category, a points check and exit trigger, and logging in a farm
+log with an unwind at the end. Deposit follows TVL (M = million,
+B = billion). The dashboard also shows a sensitivity table (net after
+T-bill per drop share and deposit), break-even, the size curve with
+94 comps, and the 5 closest Marginals ("Closest marginals").
 
-## Grafik radar — tiga teratas
+## Radar chart — top three
 
-Di halaman pertama (tab Board), grafik radar kecil (SVG murni, tanpa library
-eksternal) membandingkan tiga baris teratas board — Steakhouse
-Financial, Sentora Curator, Gauntlet — pada 8 sumbu, masing-masing
-dinormalisasi 0–1 dari angka board yang sama: 01 TVL (log, min–max
-board), 02 Peluang token (odds 0–1), 03 Nilai tersirat (log, min–max
-board), 04 Pertumbuhan 7 hari (dibatasi ±30%, tanpa data = 0,5 netral),
-05 Umur tanpa token (÷ umur maksimum), 06 Jumlah chain (log ÷ log
-maksimum), 07 Kekuatan kategori (efek kategori + 0,5), 08 Net farm per
-bulan (min–max board, rencana default). Radar bukan skor baru — hanya
-gambar dari angka yang sama. Ketiga poligonnya saling berimpit di
-sebagian besar sumbu karena ketiganya sama-sama besar dan berpeluang
-tinggi; perbedaannya terlihat di sumbu 04, 05, 06, dan 07.
-Radar ini kecil dan sejajar dengan panel "Closest marginals" di atas
-tabel board (grid dua kolom, radar 0,85fr / marginals 1,15fr, menumpuk
-satu kolom di layar sempit). Screenshot keempat (4-radar.png) menunjukkan
-radar ini.
+On the first page (Board tab), a small radar chart (pure SVG, no
+external library) compares the top three board rows — Steakhouse
+Financial, Sentora Curator, Gauntlet — on 8 axes, each normalised
+0–1 from the same board figures: 01 TVL (log, board min–max),
+02 Token odds (odds 0–1), 03 Implied value (log, board min–max),
+04 7-day growth (clamped ±30%, no data = 0.5 neutral),
+05 Age without token (÷ maximum age), 06 Chain count (log ÷ log
+maximum), 07 Category strength (category effect + 0.5), 08 Net farm
+per month (board min–max, default plan). The radar is not a new score —
+only a picture of the same figures. The three polygons largely overlap
+on most axes because all three are large and high-odds; the
+differences show on axes 04, 05, 06, and 07.
+The radar is small and sits beside the "Closest marginals" panel above
+the board table (two-column grid, radar 0.85fr / marginals 1.15fr,
+stacking to one column on narrow screens). The fourth screenshot
+(4-radar.png) shows this radar.
 
-## Menjalankan
+## Running
 
 ```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json atau direktori berisi snapshot.json>
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json or a directory containing snapshot.json>
 ```
 
-Node 22, standard library saja. Dua run atas snapshot yang sama menulis
-byte yang identik. Output: `board.json`, `data.js`, `dashboard/`,
-`screenshots/`, dan `dossier.json`.
+Node 22, standard library only. Two runs over the same snapshot write
+byte-identical files. Output: `board.json`, `data.js`, `dashboard/`,
+`screenshots/`, and `dossier.json`.
 
-## Catatan
+## Note
 
-"Tidak tercatat punya token" bukan "tidak punya token": snapshot hanya
-mencatat apa yang direkam DefiLlama pada tanggal data. Nilai tersirat
-adalah klaim entri ini dari angka snapshot, bukan prediksi harga atau janji
-bahwa token akan terbit.
+"Not recorded as having a token" is not "has no token": the snapshot
+only records what DefiLlama recorded on the data date. Implied value
+is this entry's claim from the snapshot figures, not a price prediction
+or a promise that a token will launch.
