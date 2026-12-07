@@ -82,6 +82,10 @@ th.sortable { cursor: pointer; }
 th.sortable:hover { color: var(--amber); }
 th.sorted { color: var(--amber); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Keep the last column's sort arrow inside the panel: at 1440 px wide the
+   board table fills the panel exactly and the arrow on "Nilai tersirat"
+   was half-clipped by the panel edge. */
+#boardTable th:last-child, #boardTable td:last-child { padding-right: 18px; }
 tbody tr { cursor: pointer; }
 tbody tr:nth-child(even) { background: #0e1730; }
 tbody tr:hover { background: #16233f; }

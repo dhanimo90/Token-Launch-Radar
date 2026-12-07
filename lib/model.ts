@@ -77,6 +77,17 @@ export interface CategoryMultiple {
   comps: number;
   source: 'category' | 'group' | 'global';
   group: string | null;
+  /** Live comps in the category itself, however few — the number the
+   *  group fallback saw. Shown in the dashboard so a reader can tell
+   *  a group median from a category's own thin evidence. */
+  own_comps: number;
+  /** The category's own median mcap/TVL before any clamp, or null when
+   *  it has no live comps at all. Unclamped on purpose: the gap between
+   *  this and `multiple` is where the 0.05 floor (or the group fallback)
+   *  did the work — e.g. Prediction Market's only live comp sits at
+   *  400x, and Risk Curators' only live comp at 2.97x, so neither
+   *  category's own median could be used as-is. */
+  own_median: number | null;
 }
 
 export interface ModelDetail {
@@ -289,15 +300,16 @@ export function categoryMultiples(snapshot: Snapshot): { multiples: CategoryMult
   const multiples: CategoryMultiple[] = [...wanted].sort().map((key) => {
     const category = key === '' ? null : key;
     const comps = byCategory.get(key) ?? [];
+    const ownMedian = comps.length === 0 ? null : median(comps);
     if (comps.length >= 3) {
-      return { category, multiple: clamp(median(comps), 0.05, 3), comps: comps.length, source: 'category' as const, group: groupFor(category) };
+      return { category, multiple: clamp(median(comps), 0.05, 3), comps: comps.length, source: 'category' as const, group: groupFor(category), own_comps: comps.length, own_median: ownMedian };
     }
     const group = groupFor(category);
     const groupComps = group === null ? [] : byGroup.get(group) ?? [];
     if (group !== null && groupComps.length >= 3) {
-      return { category, multiple: clamp(median(groupComps), 0.05, 3), comps: groupComps.length, source: 'group' as const, group };
+      return { category, multiple: clamp(median(groupComps), 0.05, 3), comps: groupComps.length, source: 'group' as const, group, own_comps: comps.length, own_median: ownMedian };
     }
-    return { category, multiple: global, comps: comps.length, source: 'global' as const, group };
+    return { category, multiple: global, comps: comps.length, source: 'global' as const, group, own_comps: comps.length, own_median: ownMedian };
   });
   return { multiples, global };
 }
@@ -344,6 +356,12 @@ function coreAction(category: string | null): { verb: string; detail: string } {
       return { verb: 'mint and deposit', detail: 'mint the stable asset and deposit it in the protocol vault' };
     case 'RWA':
       return { verb: 'mint a yield asset', detail: 'mint the yield-bearing asset and hold it to maturity' };
+    case 'Risk Curators':
+    case 'Onchain Capital Allocator':
+    case 'CeDeFi':
+      return { verb: 'deposit into a vault', detail: 'deposit into the protocol vault with the deepest liquidity and hold the vault share token' };
+    case 'Indexes':
+      return { verb: 'buy the index token', detail: 'buy the index token and hold it in the same wallet' };
     case 'Insurance':
       return { verb: 'buy cover', detail: 'buy cover for a position you already hold elsewhere' };
     default:
@@ -465,14 +483,21 @@ export function farmPlan(row: BoardRow): string[] {
   const asset = fundAsset(chain);
   const gas = gasToken(chain);
   const tierNote =
-    row.tvl_usd >= 1_000_000_000
-      ? ' in the protocol\u2019s largest pool or vault, where the deepest liquidity sits'
-      : row.tvl_usd < 100_000_000
-        ? ' in one position — the pools here are thin, so splitting it would cost more in gas than it earns'
-        : '';
+    // The pool/vault note names where the deepest liquidity sits. It fits
+    // supply, liquidity and vault actions, but not buying an index token
+    // (no pool) — and the vault action already names the deepest-
+    // liquidity vault in its own wording, so repeating it would read
+    // "vault ... largest pool or vault ... vault" three times in one step.
+    action.verb === 'deposit into a vault' || action.verb === 'buy the index token'
+      ? ''
+      : row.tvl_usd >= 1_000_000_000
+        ? ' in the protocol\u2019s largest pool or vault, where the deepest liquidity sits'
+        : row.tvl_usd < 100_000_000
+          ? ' in one position — the pools here are thin, so splitting it would cost more in gas than it earns'
+          : '';
   const secondChain =
     row.chains.length > 1
-      ? ` and every second week do the same small action on ${row.chains[1]} instead, so both chains the protocol runs on show activity`
+      ? `; every second week, do the same small action on ${row.chains[1]} instead, so both chains the protocol runs on show activity`
       : '';
   const falling = row.change_7d !== null && row.change_7d <= -20;
   const reviewDays = falling ? 14 : hold;
@@ -483,7 +508,7 @@ export function farmPlan(row: BoardRow): string[] {
     `Create a fresh wallet on ${chain} for ${row.name} only, write its seed phrase on paper and store it offline, never in a screenshot or chat; cost $0, about 10 minutes.`,
     `Fund that wallet with $${capital} in ${asset} on ${chain}, plus about $5 in ${gas} for fees, from an exchange withdrawal or a wallet you already use; cost about $${capital + 5}, about 15 minutes.`,
     `On ${row.name} (${cat}) on ${chain}, ${action.detail} with the full $${capital}${tierNote}: ${action.verb} in one transaction, confirm the position shows in the protocol dashboard, and save the transaction hash; cost about $1-3 in gas, about 20 minutes.`,
-    `Keep the position open for ${hold} days and return once a week to repeat a small ${action.verb} action of about $10, so the wallet shows steady use rather than one deposit and nothing after${secondChain}; cost about $10 a week plus gas, ${hold} days in total.`,
+    `Keep the position open for ${hold} days and return once a week to repeat the same kind of small action (about $10), so the wallet shows steady use rather than one deposit and nothing after${secondChain}; cost about $10 a week plus gas, ${hold} days in total.`,
     `Once a week, open only the official points or rewards page of ${row.name} and ${checkDetail(row.category)}; never pay anyone to claim points, never connect the wallet to a lookalike site, and never share the seed phrase; cost $0, about 5 minutes a week.`,
     `Write every deposit, date and transaction hash in a farm log for ${row.name} (a note or spreadsheet)${growthNote}, then review the log after ${reviewDays} days and decide whether to keep, add to, or close the position; cost $0, about 10 minutes.`,
   ];
@@ -520,11 +545,16 @@ export function scoreRow(
     age_days: age,
     implied_value_usd: implied,
     model: {
-      base_multiple: Math.round(multiple * 1_000_000) / 1_000_000,
+      // Full precision on purpose, not rounded: the dashboard recomputes
+      // the implied value from these very fields (see app.js
+      // recomputeImplied), and rounding here would make its check miss by
+      // a few dollars on the largest rows. Display code rounds; the
+      // model fields never do.
+      base_multiple: multiple,
       base_value_usd: Math.round(base),
       growth_pct: growth,
-      growth_multiplier: Math.round(growthMult * 1_000_000) / 1_000_000,
-      maturity_multiplier: Math.round(maturityMult * 1_000_000) / 1_000_000,
+      growth_multiplier: growthMult,
+      maturity_multiplier: maturityMult,
       age_days: age,
     },
     farm_steps: [],
