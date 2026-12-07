@@ -3,3 +3,6 @@
 #boardTable td,#boardTable th{padding:7px 8px;font-size:13px}
 #boardTable .range{font-size:11px}
 .dcols>div{min-width:0}
+
+.boardtop{display:grid;grid-template-columns:.85fr 1.15fr;gap:16px;margin:12px 0 4px}@media(max-width:900px){.boardtop{grid-template-columns:1fr}}.boardtop .marginals{margin-top:0}.radar-mini h2{margin:2px 0 6px}.radar-mini svg{max-width:320px}
+.boardtop .marginals td,.boardtop .marginals th{padding:7px 8px;font-size:13px}

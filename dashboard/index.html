@@ -29,7 +29,7 @@
     <span class="k">MODEL</span>
     <code>implied = 10^(a + b|log10 TVL + efek kategori) x peluang token</code>
   </div>
-  <p class="modelnote">Kurva dari 94 comps; efek kategori disusutkan; peluang dari umur dan ukuran. Nilai tersirat adalah klaim entri ini.</p>
+  <p class="modelnote">Kurva 94 comps; efek kategori disusutkan; peluang dari umur dan ukuran.</p>
 </section>
 
 <nav class="tabs" aria-label="Tampilan">
@@ -85,6 +85,25 @@
 
 <main>
   <section id="boardView">
+    <div class="boardtop">
+      <section class="radar-mini" aria-label="Radar tiga teratas">
+        <h2>Radar - tiga teratas</h2>
+        <div class="radarbox"><div id="radarChart"></div><div id="radarLegend"></div></div>
+      </section>
+    <section id="marginalsBox" class="marginals" aria-label="Closest marginals">
+      <h2>Closest marginals</h2>
+      <p class="hint">Lima Marginal terdekat dengan Farm now.</p>
+      <div class="tablewrap slim">
+        <table id="margTable">
+          <thead><tr>
+            <th>Protokol</th><th class="num">Implied</th><th class="num">Modelled drop</th>
+            <th class="num">Net of fees</th><th class="num">Net / jam</th><th>Hurdle</th>
+          </tr></thead>
+          <tbody id="margBody"></tbody>
+        </table>
+      </div>
+    </section>
+    </div>
     <div class="tablewrap">
       <table id="boardTable">
         <thead><tr>
@@ -104,19 +123,7 @@
       </table>
     </div>
     <p class="hint">Klik judul kolom untuk mengurutkan; klik baris untuk detail.</p>
-    <section id="marginalsBox" class="marginals" aria-label="Closest marginals">
-      <h2>Closest marginals</h2>
-      <p class="hint">Lima Marginal terdekat dengan Farm now.</p>
-      <div class="tablewrap slim">
-        <table id="margTable">
-          <thead><tr>
-            <th>Protokol</th><th class="num">Implied</th><th class="num">Modelled drop</th>
-            <th class="num">Net of fees</th><th class="num">Net / jam</th><th>Hurdle</th>
-          </tr></thead>
-          <tbody id="margBody"></tbody>
-        </table>
-      </div>
-    </section>
+
   </section>
 
   <section id="detailView" class="detail" hidden>
@@ -170,8 +177,6 @@
     <div class="chartbox"><div id="curveChart"></div>
       <p class="hint">Titik = comps; garis = kurva; pita = P25-P75.</p>
     </div>
-    <h2>Radar - tiga teratas</h2>
-    <div class="radarbox"><div id="radarChart"></div><div id="radarLegend"></div></div>
     <h2>Peluang token</h2>
     <div id="modelOdds"></div>
     <div class="tablewrap slim">

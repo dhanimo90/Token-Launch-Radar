@@ -129,7 +129,7 @@ dan 5 Marginal terdekat ("Closest marginals").
 
 ## Grafik radar — tiga teratas
 
-Di tab Model & validasi, grafik radar (SVG murni, tanpa library
+Di halaman pertama (tab Board), grafik radar kecil (SVG murni, tanpa library
 eksternal) membandingkan tiga baris teratas board — Steakhouse
 Financial, Sentora Curator, Gauntlet — pada 8 sumbu, masing-masing
 dinormalisasi 0–1 dari angka board yang sama: 01 TVL (log, min–max
@@ -141,7 +141,10 @@ bulan (min–max board, rencana default). Radar bukan skor baru — hanya
 gambar dari angka yang sama. Ketiga poligonnya saling berimpit di
 sebagian besar sumbu karena ketiganya sama-sama besar dan berpeluang
 tinggi; perbedaannya terlihat di sumbu 04, 05, 06, dan 07.
-Screenshot keempat (4-radar.png) menunjukkan radar ini.
+Radar ini kecil dan sejajar dengan panel "Closest marginals" di atas
+tabel board (grid dua kolom, radar 0,85fr / marginals 1,15fr, menumpuk
+satu kolom di layar sempit). Screenshot keempat (4-radar.png) menunjukkan
+radar ini.
 
 ## Menjalankan
 

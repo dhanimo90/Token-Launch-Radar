@@ -1,4 +1,4 @@
-// Token Launch Radar - logika dashboard. Data dari ../data.js (window.RADAR). Hash: #/protocol/<slug>, #/ledger, #/live, #/model, #/?q=..&sort=..
+// Dashboard; data ../data.js (window.RADAR).
 (function () {
   'use strict';
   var R = window.RADAR;
@@ -26,7 +26,7 @@
   var ageText = function (a) { return a === null ? 'tidak diketahui' : a + ' hari'; };
   var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
 
-  // Model ini ditulis di halaman sendiri - aritmetika sama dengan lib/model.ts. Dossier memuat file ini utuh; detail menghitung ulang tiap baris.
+  // Aritmetika sama dengan lib/model.ts; detail menghitung ulang tiap baris.
   function effectFor(category) {
     for (var i = 0; i < R.multiples.length; i++) if (R.multiples[i].category === category) return R.multiples[i].effect_dex;
     return 0;
@@ -186,6 +186,7 @@
     });
     renderMarginals(plan);
     renderTierChips();
+    renderRadar();
   }
 
   function renderTierChips() {
@@ -300,7 +301,7 @@
     host.innerHTML = s;
   }
 
-  // Radar: top 3 rows on 8 axes, 0-1 from the same board numbers (see Metode). Pure SVG.
+  // Radar: top 3, 8 sumbu 0-1 dari angka board (lihat Metode). SVG murni.
   function renderRadar() {
     var H = $('radarChart');
     if (!H) return;
@@ -346,7 +347,6 @@
       'Bootstrap coverage = <b>' + (v.bootstrap_coverage * 100).toFixed(0) + '%</b> caps di P25-P75 prediktifnya<br>' +
       'implied = 10^(a + b|log10 TVL + efek kategori) x peluang token | 200 bootstrap refits, seed 20261207</div>';
     renderSizeCurve($('curveChart'), null);
-    renderRadar();
     var o = v.odds;
     $('modelOdds').innerHTML = '<div class="kv">logit(peluang) = <b>' + o.beta[0].toFixed(3) + '</b> + <b>' + o.beta[1].toFixed(3) + '</b> x umur(tahun) + <b>' + o.beta[2].toFixed(3) + '</b> x log10(TVL)<br>' +
       'Brier dua lipatan = <b>' + o.fold_brier[0].toFixed(4) + ' / ' + o.fold_brier[1].toFixed(4) + '</b> | base rate = <b>' + o.base_fold_brier[0].toFixed(4) + ' / ' + o.base_fold_brier[1].toFixed(4) + '</b><br>' +
@@ -559,7 +559,7 @@
     ['Monad', 'Solana', 'Base', 'Arbitrum', 'Optimism', 'Ethereum'].forEach(function (c) {
       if (g[c] !== undefined) parts.push(c + ' $' + g[c].toFixed(2));
     });
-    return 'Gas per tx di chain termurah tiap protokol (' + parts.join(', ') + '); hands-on 45 menit + 10 menit/minggu.';
+    return 'Gas/tx chain termurah tiap protokol (' + parts.join(', ') + '); hands-on 45 mnt + 10 mnt/minggu.';
   }
   function download(name, text, type) {
     var blob = new Blob([text], { type: type });
