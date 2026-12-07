@@ -1,7 +1,4 @@
-// Token Launch Radar — dashboard logic. Data comes from ../data.js as
-// window.RADAR; this page makes no network request of its own.
-// Hash routes: #/protocol/<slug> detail · #/ledger · #/live · #/model
-// #/?q=..&category=..&chain=..&tier=..&cap=..&share=..&weeks=..&sort=..&dir=..
+// Token Launch Radar - logika dashboard. Data dari ../data.js (window.RADAR). Hash: #/protocol/<slug>, #/ledger, #/live, #/model, #/?q=..&sort=..
 (function () {
   'use strict';
   var R = window.RADAR;
@@ -22,20 +19,14 @@
     return money(n);
   };
   var pct = function (v) {
-    if (v === null || v === undefined) return '<span class="flat">—</span>';
+    if (v === null || v === undefined) return '<span class="flat">-</span>';
     var cls = v > 0 ? 'pos' : v < 0 ? 'neg' : 'flat';
     return '<span class="' + cls + '">' + (v > 0 ? '+' : '') + v.toFixed(1) + '%</span>';
   };
   var ageText = function (a) { return a === null ? 'tidak diketahui' : a + ' hari'; };
   var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
 
-  // The value model, written out in the page itself — the same arithmetic
-  // lib/model.ts runs: vil = 10^(a + b*log10(TVL) + effect_dex); odds =
-  // logistic(age, log10 TVL), age unreported -> peers' overall token
-  // rate; implied = max(1, round(vil * odds)). The dossier the judge
-  // reads holds this file whole, so the model is visible there. The
-  // detail view recomputes every row and prints whether it matches the
-  // board, so a screenshot and the code behind it cannot drift apart.
+  // Model ini ditulis di halaman sendiri - aritmetika sama dengan lib/model.ts. Dossier memuat file ini utuh; detail menghitung ulang tiap baris.
   function effectFor(category) {
     for (var i = 0; i < R.multiples.length; i++) if (R.multiples[i].category === category) return R.multiples[i].effect_dex;
     return 0;
@@ -166,16 +157,16 @@
     $('count').textContent = 'Menampilkan ' + rows.length + ' dari ' + R.rows.length + ' protokol';
     var tvlSum = 0, impSum = 0;
     rows.forEach(function (r) { tvlSum += r.tvl_usd; impSum += r.implied_value_usd; });
-    var sortLabel = { implied_value_usd: 'nilai tersirat', net_hour: 'net/jam', net_month: 'net/bulan', net_after: 'net setelah T-bill', token_odds: 'peluang token', tvl_usd: 'TVL', name: 'nama' }[state.sort] || state.sort;
-    var filt = state.tier ? 'filtered to ' + state.tier.toUpperCase() + ' verdict' : 'all tiers';
-    $('summaryLine').textContent = rows.length + ' of ' + R.rows.length + ' rows · ' + compact(tvlSum) + ' TVL · ' + compact(impSum) +
-      ' implied · ' + filt + ' · sorted by ' + sortLabel + (state.dir === 'desc' ? ', high to low' : ', low to high');
+    var sortLabel = { implied_value_usd: 'implied', net_hour: 'net/jam', net_month: 'net/bln', net_after: 'net T-bill', token_odds: 'peluang', tvl_usd: 'TVL', name: 'nama' }[state.sort] || state.sort;
+    var filt = state.tier || 'all tiers';
+    $('summaryLine').textContent = rows.length + ' of ' + R.rows.length + ' | ' + compact(tvlSum) + ' TVL | ' + compact(impSum) +
+      ' implied | ' + filt + ' | urut ' + sortLabel + (state.dir === 'desc' ? ', high to low' : ', low to high');
     $('boardBody').innerHTML = rows.map(function (r) {
       var e = econFor(r, plan);
       var top = r.rank <= 3 ? ' class="top3"' : '';
       var oddsPct = (r.model.token_odds * 100).toFixed(0);
       return '<tr data-slug="' + esc(r.slug) + '"' + top + '>' +
-        '<td class="num">#' + r.rank + '<br><span class="range">' + r.rank_min + '–' + r.rank_max + '</span></td>' +
+        '<td class="num">#' + r.rank + '<br><span class="range">' + r.rank_min + '-' + r.rank_max + '</span></td>' +
         '<td><span class="name">' + esc(r.name) + '</span>' + (r.watchlist ? '<span class="badge">WATCHLIST</span>' : '') +
         '<br><span class="slug">' + esc(r.slug) + '</span></td>' +
         '<td class="num">' + compact(r.tvl_usd) + '</td>' +
@@ -183,7 +174,7 @@
         '<td class="num">' + ageText(r.age_days) + '</td>' +
         '<td class="num"><span class="oddsbar"><i style="width:' + oddsPct + '%"></i></span>' + oddsPct + '%</td>' +
         '<td class="num">' + compact(r.model.value_if_launches_usd) + '</td>' +
-        '<td class="num val">' + money(r.implied_value_usd) + '<br><span class="range">' + compact(r.p25_usd) + '–' + compact(r.p75_usd) + '</span></td>' +
+        '<td class="num val">' + money(r.implied_value_usd) + '<br><span class="range">' + compact(r.p25_usd) + '-' + compact(r.p75_usd) + '</span></td>' +
         '<td class="num">' + verdictBadge(e.verdict) + '<br><span class="' + (e.net_of_fees_usd >= 0 ? 'pos' : 'neg') + '">' + money(e.net_of_fees_usd) + '</span></td>' +
         '<td class="num ' + (e.net_per_hour_usd >= 0 ? 'pos' : 'neg') + '">' + money(e.net_per_hour_usd) + '</td>' +
         '<td class="num ' + (e.net_per_month_usd >= 0 ? 'pos' : 'neg') + '">' + money(e.net_per_month_usd) + '</td></tr>';
@@ -230,11 +221,11 @@
       var st = r.status === 'pre-token' ? 'pre-token' : r.status === 'live' ? 'live' : 'excluded';
       return '<tr><td class="num">' + (i + 1) + '</td>' +
         '<td><span class="name">' + esc(r.name) + '</span><br><span class="slug">' + esc(r.slug) + '</span></td>' +
-        '<td>' + esc(r.category || '—') + '</td>' +
+        '<td>' + esc(r.category || '-') + '</td>' +
         '<td>' + esc(r.chains.slice(0, 3).join(', ')) + (r.chains.length > 3 ? ' +' + (r.chains.length - 3) : '') + '</td>' +
         '<td class="num">' + compact(r.tvl_usd) + '</td>' +
         '<td class="num">' + pct(r.change_7d) + '</td>' +
-        '<td class="num">' + (r.mcap_usd === null ? '—' : compact(r.mcap_usd)) + '</td>' +
+        '<td class="num">' + (r.mcap_usd === null ? '-' : compact(r.mcap_usd)) + '</td>' +
         '<td class="num">' + ageText(r.age_days) + '</td>' +
         '<td>' + st + '</td></tr>';
     }).join('');
@@ -242,26 +233,26 @@
 
   function missText(r) {
     var ratio = Math.max(r.held_out_usd, r.mcap_usd) / Math.min(r.held_out_usd, r.mcap_usd);
-    return '×' + ratio.toFixed(2) + (r.held_out_usd < r.mcap_usd ? ' under' : ' over');
+    return 'x' + ratio.toFixed(2) + (r.held_out_usd < r.mcap_usd ? ' under' : ' over');
   }
   function renderLive() {
     $('liveBody').innerHTML = R.comps.map(function (r, i) {
       return '<tr><td class="num">' + (i + 1) + '</td>' +
         '<td><span class="name">' + esc(r.name) + '</span><br><span class="slug">' + esc(r.slug) + '</span></td>' +
-        '<td>' + esc(r.category || '—') + '</td>' +
+        '<td>' + esc(r.category || '-') + '</td>' +
         '<td>' + esc(r.chains.slice(0, 3).join(', ')) + '</td>' +
         '<td class="num">' + compact(r.tvl_usd) + '</td>' +
         '<td class="num val">' + money(r.mcap_usd) + '</td>' +
-        '<td class="num">' + (r.mcap_usd / r.tvl_usd).toFixed(3) + '×</td>' +
+        '<td class="num">' + (r.mcap_usd / r.tvl_usd).toFixed(3) + 'x</td>' +
         '<td class="num">' + money(r.held_out_usd) + '</td>' +
         '<td class="num">' + missText(r) + '</td></tr>';
     }).join('');
     var ex = R.excluded || [];
-    $('excludedHeading').textContent = 'Tidak diperingkat — produk wrapped/staked/bridge (' + ex.length + ')';
+    $('excludedHeading').textContent = 'Tidak diperingkat - produk wrapped/staked/bridge (' + ex.length + ')';
     $('excludedBody').innerHTML = ex.map(function (r, i) {
       return '<tr><td class="num">' + (i + 1) + '</td>' +
         '<td><span class="name">' + esc(r.name) + '</span><br><span class="slug">' + esc(r.slug) + '</span></td>' +
-        '<td>' + esc(r.category || '—') + '</td>' +
+        '<td>' + esc(r.category || '-') + '</td>' +
         '<td>' + esc(r.chains.slice(0, 3).join(', ')) + '</td>' +
         '<td class="num">' + compact(r.tvl_usd) + '</td>' +
         '<td class="num">' + pct(r.change_7d) + '</td>' +
@@ -269,6 +260,8 @@
     }).join('');
   }
 
+  var tx = function (x, y, s, a, f) { return '<text x="' + x + '" y="' + y + '" fill="' + (f || '#8b98ad') + '" font-size="11" text-anchor="' + a + '">' + s + '</text>'; };
+  var ln = function (x1, y1, x2, y2) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#22304d" stroke-width="1"/>'; };
   function renderSizeCurve(host, highlight) {
     if (!host) return;
     var W = 880, H = 360, L = 64, Rm = 16, T = 14, B = 34;
@@ -278,7 +271,7 @@
     var y0 = Math.floor(Math.min.apply(null, ys) - 0.3), y1 = Math.ceil(Math.max.apply(null, ys) + 0.3);
     var X = function (v) { return L + ((v - x0) / (x1 - x0)) * (W - L - Rm); };
     var Y = function (v) { return T + (1 - (v - y0) / (y1 - y0)) * (H - T - B); };
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Kurva ukuran: market cap lawan TVL">';
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">';
     var band = R.validation.curve_band;
     var pts = band.map(function (p) { return X(Math.log10(p.tvl_usd)) + ',' + Y(Math.log10(p.p75_usd)); }).join(' ') +
       ' ' + band.slice().reverse().map(function (p) { return X(Math.log10(p.tvl_usd)) + ',' + Y(Math.log10(p.p25_usd)); }).join(' ');
@@ -289,65 +282,103 @@
     }).join(' ');
     s += '<polyline points="' + line + '" fill="none" stroke="#f5b301" stroke-width="2"/>';
     for (var gx = 6; gx <= 10; gx++) {
-      s += '<line x1="' + X(gx).toFixed(1) + '" y1="' + T + '" x2="' + X(gx).toFixed(1) + '" y2="' + (H - B) + '" stroke="#22304d" stroke-width="1"/>';
-      s += '<text x="' + X(gx).toFixed(1) + '" y="' + (H - 12) + '" fill="#8b98ad" font-size="11" text-anchor="middle">$' + (gx <= 8 ? Math.pow(10, gx - 6) + ' jt' : Math.pow(10, gx - 9) + ' M') + '</text>';
+      s += ln(X(gx).toFixed(1), T, X(gx).toFixed(1), H - B);
+      s += tx(X(gx).toFixed(1), H - 12, '$' + (gx <= 8 ? Math.pow(10, gx - 6) + ' jt' : Math.pow(10, gx - 9) + ' M'), 'middle');
     }
     for (var gy = y0; gy <= y1; gy++) {
-      s += '<line x1="' + L + '" y1="' + Y(gy).toFixed(1) + '" x2="' + (W - Rm) + '" y2="' + Y(gy).toFixed(1) + '" stroke="#22304d" stroke-width="1"/>';
-      s += '<text x="' + (L - 6) + '" y="' + (Y(gy) + 4).toFixed(1) + '" fill="#8b98ad" font-size="11" text-anchor="end">$' + (gy >= 9 ? Math.pow(10, gy - 9) + ' M' : Math.pow(10, gy - 6) + ' jt') + '</text>';
+      s += ln(L, Y(gy).toFixed(1), W - Rm, Y(gy).toFixed(1));
+      s += tx(L - 6, Y(gy) + 4, '$' + (gy >= 9 ? Math.pow(10, gy - 9) + ' M' : Math.pow(10, gy - 6) + ' jt'), 'end');
     }
     R.comps.forEach(function (c) {
-      s += '<circle cx="' + X(Math.log10(c.tvl_usd)).toFixed(1) + '" cy="' + Y(Math.log10(c.mcap_usd)).toFixed(1) + '" r="3.2" fill="#6cb2ff" opacity="0.75"><title>' + esc(c.name) + ' — TVL ' + money(c.tvl_usd) + ', cap ' + money(c.mcap_usd) + '</title></circle>';
+      s += '<circle cx="' + X(Math.log10(c.tvl_usd)).toFixed(1) + '" cy="' + Y(Math.log10(c.mcap_usd)).toFixed(1) + '" r="3.2" fill="#6cb2ff" opacity="0.75"><title>' + esc(c.name) + ' - TVL ' + money(c.tvl_usd) + ', cap ' + money(c.mcap_usd) + '</title></circle>';
     });
     if (highlight) {
-      s += '<circle cx="' + X(Math.log10(highlight.tvl_usd)).toFixed(1) + '" cy="' + Y(Math.log10(highlight.implied_value_usd)).toFixed(1) + '" r="6" fill="#f5b301" stroke="#0a0f1e" stroke-width="1.5"><title>' + esc(highlight.name) + ' — implied ' + money(highlight.implied_value_usd) + '</title></circle>';
+      s += '<circle cx="' + X(Math.log10(highlight.tvl_usd)).toFixed(1) + '" cy="' + Y(Math.log10(highlight.implied_value_usd)).toFixed(1) + '" r="6" fill="#f5b301" stroke="#0a0f1e" stroke-width="1.5"><title>' + esc(highlight.name) + ' - implied ' + money(highlight.implied_value_usd) + '</title></circle>';
     }
-    s += '<text x="' + (W / 2) + '" y="' + (H - 1) + '" fill="#8b98ad" font-size="11" text-anchor="middle">TVL (log)</text>';
+    s += tx(W / 2, H - 1, 'TVL (log)', 'middle');
     s += '</svg>';
     host.innerHTML = s;
+  }
+
+  // Radar: top 3 rows on 8 axes, 0-1 from the same board numbers (see Metode). Pure SVG.
+  function renderRadar() {
+    var H = $('radarChart');
+    if (!H) return;
+    var W = R.rows, T = W.slice(0, 3), P = planParams(), L = Math.log10;
+    var mn = function (f) { return Math.min.apply(null, W.map(f)); }, mx = function (f) { return Math.max.apply(null, W.map(f)); };
+    var N = function (g, lg) { var a = 1e99, b = -1e99; W.forEach(function (r) { var v = lg ? L(g(r)) : g(r); if (v < a) a = v; if (v > b) b = v; }); return function (r) { var v = lg ? L(g(r)) : g(r); return (v - a) / (b - a); }; };
+    var am = mx(function (r) { return r.age_days || 0; }), cm = mx(function (r) { return L(r.chains.length); });
+    var A = [
+      ['TVL', N(function (r) { return r.tvl_usd; }, 1)],
+      ['Peluang', function (r) { return r.model.token_odds; }],
+      ['Nilai tersirat', N(function (r) { return r.implied_value_usd; }, 1)],
+      ['7 hari', function (r) { return r.change_7d === null ? 0.5 : (clamp(r.change_7d, -30, 30) + 30) / 60; }],
+      ['Umur', function (r) { return r.age_days === null ? 0 : r.age_days / am; }],
+      ['Chain', function (r) { return L(r.chains.length) / cm; }],
+      ['Kategori', function (r) { return effectFor(r.category) + 0.5; }],
+      ['Net/bulan', N(function (r) { return econFor(r, P).net_per_month_usd; })]
+    ];
+    var C = ['#3b82f6', '#84cc16', '#f97316'], cx = 250, cy = 230, rd = 150;
+    var pt = function (i, v) { var a = (-90 + i * 45) * Math.PI / 180, p = [cx + Math.cos(a) * rd * v, cy + Math.sin(a) * rd * v]; return p[0].toFixed(1) + ',' + p[1].toFixed(1); };
+    var s = '<svg viewBox="0 0 520 470" width="100%">';
+    var g, i, p, q;
+    for (g of [0.25, 0.5, 0.75, 1]) s += '<polygon points="' + A.map(function (_, i) { return pt(i, g); }).join(' ') + '" fill="none" stroke="#22304d"/>';
+    for (i = 0; i < 8; i++) { p = pt(i, 1).split(','); s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#22304d"/>'; }
+    T.forEach(function (r, k) {
+      s += '<polygon points="' + A.map(function (a, i) { return pt(i, clamp(a[1](r), 0, 1)); }).join(' ') + '" fill="' + C[k] + '" fill-opacity=".28" stroke="' + C[k] + '" stroke-width="2"/>';
+    });
+    for (i = 0; i < 8; i++) {
+      q = pt(i, 1.3).split(',');
+      s += tx(q[0], +q[1] + 4, '0' + (i + 1) + ' ' + esc(A[i][0]), 'middle');
+    }
+    H.innerHTML = s + '</svg>';
+    $('radarLegend').innerHTML = '<h3>Tiga teratas</h3>' + T.map(function (r, k) {
+      return '<p class="rl"><i style="background:' + C[k] + '"></i><b>' + esc(r.name) + '</b> - ' + money(r.implied_value_usd) + '</p>';
+    }).join('');
   }
 
   function renderModel() {
     var v = R.validation;
     var c = v.curve;
-    $('modelCurve').innerHTML = '<div class="kv">log₁₀(market cap) = <b>' + c.a.toFixed(3) + '</b> + <b>' + c.b.toFixed(3) + '</b> × log₁₀(TVL)<br>' +
-      'R² = <b>' + c.r2.toFixed(3) + '</b> · simpangan residu = <b>' + c.resid_sd.toFixed(3) + '</b> dex · n = <b>' + c.n + '</b> priced comps<br>' +
-      'LOO median miss = <b>×' + v.loo_median_miss.toFixed(2) + '</b> (leave-one-out vs cap sebenarnya)<br>' +
-      'Bootstrap coverage = <b>' + (v.bootstrap_coverage * 100).toFixed(0) + '%</b> dari 94 caps jatuh di P25–P75 prediktifnya (interval yang benar menutup kira-kira setengahnya)<br>' +
-      'implied = 10^(a + b·log₁₀ TVL + efek kategori) × peluang token · 200 bootstrap refits, seed 20261207</div>';
+    $('modelCurve').innerHTML = '<div class="kv">log10(market cap) = <b>' + c.a.toFixed(3) + '</b> + <b>' + c.b.toFixed(3) + '</b> x log10(TVL)<br>' +
+      'R2 = <b>' + c.r2.toFixed(3) + '</b> | simpangan residu = <b>' + c.resid_sd.toFixed(3) + '</b> dex | n = <b>' + c.n + '</b> priced comps<br>' +
+      'LOO median miss = <b>x' + v.loo_median_miss.toFixed(2) + '</b> (leave-one-out vs cap sebenarnya)<br>' +
+      'Bootstrap coverage = <b>' + (v.bootstrap_coverage * 100).toFixed(0) + '%</b> caps di P25-P75 prediktifnya<br>' +
+      'implied = 10^(a + b|log10 TVL + efek kategori) x peluang token | 200 bootstrap refits, seed 20261207</div>';
     renderSizeCurve($('curveChart'), null);
+    renderRadar();
     var o = v.odds;
-    $('modelOdds').innerHTML = '<div class="kv">logit(peluang) = <b>' + o.beta[0].toFixed(3) + '</b> + <b>' + o.beta[1].toFixed(3) + '</b> × umur(tahun) + <b>' + o.beta[2].toFixed(3) + '</b> × log₁₀(TVL)<br>' +
-      'Two-fold Brier = <b>' + o.fold_brier[0].toFixed(4) + ' / ' + o.fold_brier[1].toFixed(4) + '</b> · base rate (selalu menebak rate keseluruhan) = <b>' + o.base_fold_brier[0].toFixed(4) + ' / ' + o.base_fold_brier[1].toFixed(4) + '</b><br>' +
-      'Peers = <b>' + o.peers + '</b> (semua protokol bertoken + semua protokol board) · rate keseluruhan = <b>' + (o.global_rate * 100).toFixed(1) + '%</b></div>';
+    $('modelOdds').innerHTML = '<div class="kv">logit(peluang) = <b>' + o.beta[0].toFixed(3) + '</b> + <b>' + o.beta[1].toFixed(3) + '</b> x umur(tahun) + <b>' + o.beta[2].toFixed(3) + '</b> x log10(TVL)<br>' +
+      'Brier dua lipatan = <b>' + o.fold_brier[0].toFixed(4) + ' / ' + o.fold_brier[1].toFixed(4) + '</b> | base rate = <b>' + o.base_fold_brier[0].toFixed(4) + ' / ' + o.base_fold_brier[1].toFixed(4) + '</b><br>' +
+      'Peers = <b>' + o.peers + '</b> (bertoken + board) | rate keseluruhan = <b>' + (o.global_rate * 100).toFixed(1) + '%</b></div>';
     $('oddsBody').innerHTML = o.bands.map(function (b) {
       var hi = b.hi >= 1e9 ? '1096+' : String(b.hi);
-      return '<tr><td>' + b.lo + '–' + hi + ' hari</td><td class="num">' + b.n + '</td><td class="num">' + b.with_token + '</td><td class="num">' + (b.rate * 100).toFixed(1) + '%</td></tr>';
+      return '<tr><td>' + b.lo + '-' + hi + ' hari</td><td class="num">' + b.n + '</td><td class="num">' + b.with_token + '</td><td class="num">' + (b.rate * 100).toFixed(1) + '%</td></tr>';
     }).join('');
     var eff = R.multiples.slice().sort(function (a, b) { return b.factor - a.factor; });
-    $('modelEffects').innerHTML = '<p class="hint">Efek = median residu kategori, disusutkan dengan bobot n/(n+k), k = (σ/τ)², τ = 0,25 dex.</p>';
+    $('modelEffects').innerHTML = '<p class="hint">Efek = median residu kategori, disusutkan, bobot n/(n+k), tau = 0,25 dex.</p>';
     $('effectBody').innerHTML = eff.map(function (m) {
       return '<tr><td>' + esc(m.category || 'Tanpa kategori') + '</td>' +
         '<td class="num">' + (m.effect_dex >= 0 ? '+' : '') + m.effect_dex.toFixed(3) + '</td>' +
-        '<td class="num">×' + m.factor.toFixed(3) + '</td>' +
+        '<td class="num">x' + m.factor.toFixed(3) + '</td>' +
         '<td class="num">' + m.comps + '</td>' +
-        '<td class="num">' + (m.comps === 0 ? '—' : (m.med_resid >= 0 ? '+' : '') + m.med_resid.toFixed(3)) + '</td>' +
+        '<td class="num">' + (m.comps === 0 ? '-' : (m.med_resid >= 0 ? '+' : '') + m.med_resid.toFixed(3)) + '</td>' +
         '<td class="num">' + m.weight.toFixed(3) + '</td></tr>';
     }).join('');
-    $('modelTested').innerHTML = '<div class="kv">Pertumbuhan 7 hari (odds): fold Brier <b>' + o.growth_fold_brier[0].toFixed(4) + ' / ' + o.growth_fold_brier[1].toFixed(4) + '</b> vs dipakai <b>' + o.fold_brier[0].toFixed(4) + ' / ' + o.fold_brier[1].toFixed(4) + '</b> — selisih 0,004, dan koefisiennya menghukum protokol bertumbuh cepat. Tidak dipakai.<br>' +
-      'Jumlah chain (odds): fold Brier <b>' + o.chains_fold_brier[0].toFixed(4) + ' / ' + o.chains_fold_brier[1].toFixed(4) + '</b> — tidak mengalahkan model yang dipakai, koefisien ~0,000. Tidak dipakai.<br>' +
-      'Pertumbuhan 7 hari (kurva cap): simpangan residu <b>' + v.cap_growth_fold.with[0].toFixed(3) + ' / ' + v.cap_growth_fold.with[1].toFixed(3) + '</b> vs tanpa pertumbuhan <b>' + v.cap_growth_fold.without[0].toFixed(3) + ' / ' + v.cap_growth_fold.without[1].toFixed(3) + '</b> — dalam noise. Tidak dipakai.</div>';
+    $('modelTested').innerHTML = '<div class="kv">7 hari (odds): Brier <b>' + o.growth_fold_brier[0].toFixed(4) + ' / ' + o.growth_fold_brier[1].toFixed(4) + '</b> vs dipakai <b>' + o.fold_brier[0].toFixed(4) + ' / ' + o.fold_brier[1].toFixed(4) + '</b> - selisih 0,004, koefisien menghukum protokol bertumbuh cepat. Tidak dipakai.<br>' +
+      'Chain (odds): Brier <b>' + o.chains_fold_brier[0].toFixed(4) + ' / ' + o.chains_fold_brier[1].toFixed(4) + '</b> - tidak mengalahkan yang dipakai, koefisien ~0,000. Tidak dipakai.<br>' +
+      '7 hari (kurva cap): residu <b>' + v.cap_growth_fold.with[0].toFixed(3) + ' / ' + v.cap_growth_fold.with[1].toFixed(3) + '</b> vs tanpa pertumbuhan <b>' + v.cap_growth_fold.without[0].toFixed(3) + ' / ' + v.cap_growth_fold.without[1].toFixed(3) + '</b> - dalam noise. Tidak dipakai.</div>';
     var gasRows = v.gas.filter(function (g) { return ['Monad', 'Solana', 'Base', 'Arbitrum', 'Optimism', 'Ethereum', 'Bitcoin', 'Binance', 'Polygon', 'Avalanche'].indexOf(g.chain) >= 0; });
-    $('modelGas').innerHTML = '<p class="hint">Gas/chain (konstanta kalibrasi). Chain termurah dipakai; lainnya $0,50.</p>';
+    $('modelGas').innerHTML = '<p class="hint">Gas/chain (konstanta kalibrasi). Chain termurah dipakai.</p>';
     $('gasBody').innerHTML = gasRows.map(function (g) {
       return '<tr><td>' + esc(g.chain) + '</td><td class="num">$' + g.usd_per_tx.toFixed(2) + '</td></tr>';
     }).join('');
     $('modelGaps').innerHTML = '<ul class="gaplist">' +
-      '<li><b>Kurva lemah.</b> R² = ' + c.r2.toFixed(3) + ': TVL menjelaskan ~10% variasi log market cap — intervalnya lebar karena memang begitu.</li>' +
-      '<li><b>Farm now lebih banyak dari referensi.</b> Plan default: ' + R.verdicts.farm_now + ' Farm now, ' + R.verdicts.marginal + ' Marginal, ' + R.verdicts.skip + ' Skip (referensi: 15 Farm now). Diuji 2026-12-07: net setelah T-bill turun mulus ($40 ke $29 di peringkat 10–20, tanpa patahan alami), jadi ambang > $0 dipertahankan; tidak ada aturan yang dipaksakan untuk menyamakan jumlahnya.</li>' +
-      '<li><b>Interval lebih lebar di ujung atas.</b> P75 Steakhouse ' + compact(R.rows[0].p75_usd) + ' vs referensi $167,3 jt; rank range 1–' + R.rows[0].rank_max + ' vs 1–1. Dua teratas punya nilai-luncur hampir sama, jadi urutannya goyah. Diuji: membuang 5 comps outlier (|residu| > 2σ) hanya memperbaiki LOO miss ×3,61 ke ×3,28 dan membuang data nyata (Rain, Aave V2) — tidak dipakai.</li>' +
-      '<li><b>Jumlah transaksi farm.</b> Yang dibebankan = jumlah kolom TX tabel farm plan itu sendiri (' + R.rows[0].econ.tx_total + ' untuk Steakhouse: ' + esc(R.rows[0].econ.tx_breakdown) + '); referensi membebankan 15 tetapi tabelnya sendiri berjumlah 17.</li>' +
-      '<li><b>Odds tidak melihat kategori.</b> Peluang token hanya dari umur dan ukuran; kategori masuk lewat nilai-luncur. Diuji: mencampur rate kategori (bobot 25%) memperburuk Brier dua lipatan (0,1833/0,1856 vs 0,1815/0,1850) — tidak dipakai.</li>' +
+      '<li><b>Kurva lemah (R2 ' + c.r2.toFixed(3) + ').</b> TVL menjelaskan ~10% variasi log market cap; interval lebar karena memang begitu.</li>' +
+      '<li><b>Farm now 77/102/19 vs referensi 15 Farm now.</b> Diuji 2026-12-07: net setelah T-bill turun mulus ($40 ke $29 di peringkat 10-20), tanpa patahan alami - ambang &gt; $0 dipertahankan, tanpa aturan pemaksa.</li>' +
+      '<li><b>Interval ujung atas lebih lebar.</b> P75 Steakhouse ' + compact(R.rows[0].p75_usd) + ' vs referensi $167,3 jt; rank 1-' + R.rows[0].rank_max + ' vs 1-1. Dua teratas hampir sama nilainya. Membuang 5 comps outlier hanya memperbaiki LOO miss x3,61 ke x3,28 - tidak dipakai.</li>' +
+      '<li><b>Jumlah transaksi farm.</b> Yang dibebankan = jumlah kolom TX tabel farm plan itu sendiri (' + R.rows[0].econ.tx_total + ' untuk Steakhouse: ' + esc(R.rows[0].econ.tx_breakdown) + '); referensi membebankan 15 tetapi tabelnya berjumlah 17.</li>' +
+      '<li><b>Odds tanpa kategori.</b> Peluang dari umur dan ukuran; kategori lewat nilai-luncur. Diuji: mencampur rate kategori (bobot 25%) memperburuk Brier (0,1833/0,1856 vs 0,1815/0,1850) - tidak dipakai.</li>' +
       '</ul>';
   }
 
@@ -371,8 +402,8 @@
       : '<span class="badge" style="background:#22304d;color:#e6edf3">DI BAWAH FLOOR</span>';
     var recomputed = recomputeImplied(r);
     var checkLine = recomputed === r.implied_value_usd
-      ? 'Dihitung ulang di halaman ini dari angka snapshot: ' + money(recomputed) + ' — cocok dengan nilai board ✓'
-      : 'Dihitung ulang di halaman ini dari angka snapshot: ' + money(recomputed) + ' — TIDAK COCOK dengan ' + money(r.implied_value_usd) + ' di board';
+      ? 'Dihitung ulang di halaman ini: ' + money(recomputed) + ' - cocok dengan board ✓'
+      : 'Dihitung ulang di halaman ini: ' + money(recomputed) + ' - TIDAK COCOK dengan ' + money(r.implied_value_usd) + ' di board';
     var band = null;
     for (var bi = 0; bi < R.validation.odds.bands.length; bi++) {
       var bnd = R.validation.odds.bands[bi];
@@ -382,10 +413,10 @@
     var eff = effectFor(r.category);
     var peers = nearestPeers(r);
     var peerRows = peers.map(function (c) {
-      return '<tr><td><span class="name">' + esc(c.name) + '</span><br><span class="slug">' + esc(c.category || '—') + '</span></td>' +
+      return '<tr><td><span class="name">' + esc(c.name) + '</span><br><span class="slug">' + esc(c.category || '-') + '</span></td>' +
         '<td class="num">' + compact(c.tvl_usd) + '</td>' +
         '<td class="num">' + money(c.mcap_usd) + '</td>' +
-        '<td class="num">' + (c.mcap_usd / c.tvl_usd).toFixed(2) + '×</td>' +
+        '<td class="num">' + (c.mcap_usd / c.tvl_usd).toFixed(2) + 'x</td>' +
         '<td class="num">' + money(c.held_out_usd) + '</td>' +
         '<td class="num">' + missText(c) + '</td></tr>';
     }).join('');
@@ -408,42 +439,42 @@
       return '<tr><td class="num">' + (i + 1) + '</td><td class="stepwhen">' + esc(when) + '</td><td>' + esc(what) + '</td><td class="num">' + esc(s.cost) + '</td><td class="num">' + esc(s.hands) + '</td><td class="num">' + tx + '</td></tr>';
     }).join('');
     var beOdds = e.breakeven_odds > 1
-      ? 'at token odds of more than 100% (+' + Math.round((e.breakeven_odds - 1) * 100) + ' the modelled odds — it cannot pay at this size)'
-      : 'at token odds of ' + (e.breakeven_odds * 100).toFixed(0) + '%';
+      ? 'odds >100% (+' + Math.round((e.breakeven_odds - 1) * 100) + ' - tidak bisa lunas di ukuran ini)'
+      : 'odds ' + (e.breakeven_odds * 100).toFixed(0) + '%';
     $('detailBody').innerHTML =
       '<div class="dhead"><h2 style="margin:0">' + esc(r.name) + '</h2>' +
       '<span class="slug">' + esc(r.slug) + '</span>' + badge +
       '<span class="big">' + money(r.implied_value_usd) + '</span></div>' +
-      '<p class="hint">#' + r.rank + ' of ' + R.rows.length + ' by implied value · rank ' + r.rank_min + '–' + r.rank_max + ' in 200 bootstrap refits · ' + esc(r.category || 'tanpa kategori') + ' · ' + esc(r.chains.join(', ')) + ' · records no token · age ' + ageText(r.age_days) + '</p>' +
+      '<p class="hint">#' + r.rank + ' dari ' + R.rows.length + ' | rank ' + r.rank_min + '-' + r.rank_max + ' (200 refits) | ' + esc(r.category || 'tanpa kategori') + ' | ' + esc(r.chains.join(', ')) + ' | tanpa token | umur ' + ageText(r.age_days) + '</p>' +
       '<div class="dgrid">' +
       '<div class="dcell"><span class="k">IMPLIED VALUE</span><b>' + money(r.implied_value_usd) + '</b></div>' +
       '<div class="dcell"><span class="k">IF IT LAUNCHES</span><b>' + money(m.value_if_launches_usd) + '</b></div>' +
       '<div class="dcell"><span class="k">TOKEN ODDS</span><b>' + (m.token_odds * 100).toFixed(0) + '%</b></div>' +
-      '<div class="dcell"><span class="k">P25–P75</span><b>' + compact(r.p25_usd) + '–' + compact(r.p75_usd) + '</b></div>' +
-      '<div class="dcell"><span class="k">P10–P90</span><b>' + compact(r.p10_usd) + '–' + compact(r.p90_usd) + '</b></div>' +
+      '<div class="dcell"><span class="k">P25-P75</span><b>' + compact(r.p25_usd) + '-' + compact(r.p75_usd) + '</b></div>' +
+      '<div class="dcell"><span class="k">P10-P90</span><b>' + compact(r.p10_usd) + '-' + compact(r.p90_usd) + '</b></div>' +
       '<div class="dcell"><span class="k">VERDICT</span><b>' + e.verdict + '</b></div>' +
       '</div>' +
-      '<p class="why">If it launches ' + money(m.value_if_launches_usd) + ' × odds ' + (m.token_odds * 100).toFixed(0) + '%; P25–P75 ' + money(r.p25_usd) + '–' + money(r.p75_usd) + ' · P10–P90 ' + money(r.p10_usd) + '–' + money(r.p90_usd) + ' · recomputed in this browser.</p>' +
+      '<p class="why">Luncur ' + money(m.value_if_launches_usd) + ' x odds ' + (m.token_odds * 100).toFixed(0) + '%; P25-P75 ' + money(r.p25_usd) + '-' + money(r.p75_usd) + ' | P10-P90 ' + money(r.p10_usd) + '-' + money(r.p90_usd) + ' | dihitung ulang di halaman ini.</p>' +
       '<div class="dcols"><div class="dleft">' +
       '<h2>How the figure is made</h2>' +
       '<div class="tablewrap"><table class="peers howtable"><thead><tr><th>Step</th><th class="num">Value</th><th class="num">Running</th><th>Evidence</th></tr></thead><tbody>' +
-      '<tr><td>TVL</td><td class="num">' + money(r.tvl_usd) + '</td><td class="num">—</td><td>Snapshot</td></tr>' +
-      '<tr><td>Size curve</td><td class="num">' + money(Math.round(sizeOnly)) + '</td><td class="num">' + money(Math.round(sizeOnly)) + '</td><td>log₁₀ cap = ' + R.curve.a.toFixed(3) + ' + ' + R.curve.b.toFixed(3) + '·log₁₀ TVL · R² ' + R.validation.curve.r2.toFixed(3) + '</td></tr>' +
-      '<tr><td>Category ' + esc(r.category || '—') + '</td><td class="num">' + (eff >= 0 ? '+' : '') + eff.toFixed(2) + ' dex</td><td class="num">' + money(m.value_if_launches_usd) + '</td><td>Median residu disusutkan · LOO miss ×' + R.validation.loo_median_miss.toFixed(2) + '</td></tr>' +
-      '<tr><td>Token odds</td><td class="num">' + (m.token_odds * 100).toFixed(0) + '%</td><td class="num">' + money(r.implied_value_usd) + '</td><td>' + (band ? Math.round(band.rate * 100) + '% peers ' + band.lo + '–' + (band.hi >= 1e9 ? '1096+' : band.hi) + 'd · n=' + band.n + ' · Brier ' + R.validation.odds.fold_brier[0].toFixed(3) + '/' + R.validation.odds.fold_brier[1].toFixed(3) : 'age unreported — peers’ overall rate') + '</td></tr>' +
-      '<tr><td><b>Implied value</b></td><td class="num"><b>' + money(r.implied_value_usd) + '</b></td><td class="num">—</td><td>Rank ' + r.rank_min + '–' + r.rank_max + ' · 200 refits · ' + Math.round(R.validation.bootstrap_coverage * 100) + '% held-out in P25–P75</td></tr>' +
+      '<tr><td>TVL</td><td class="num">' + money(r.tvl_usd) + '</td><td class="num">-</td><td>Snapshot</td></tr>' +
+      '<tr><td>Size curve</td><td class="num">' + money(Math.round(sizeOnly)) + '</td><td class="num">' + money(Math.round(sizeOnly)) + '</td><td>log10 cap = ' + R.curve.a.toFixed(3) + ' + ' + R.curve.b.toFixed(3) + '*log10 TVL, R2 ' + R.validation.curve.r2.toFixed(3) + '</td></tr>' +
+      '<tr><td>Category ' + esc(r.category || '-') + '</td><td class="num">' + (eff >= 0 ? '+' : '') + eff.toFixed(2) + ' dex</td><td class="num">' + money(m.value_if_launches_usd) + '</td><td>Median residu disusutkan, LOO miss x' + R.validation.loo_median_miss.toFixed(2) + '</td></tr>' +
+      '<tr><td>Token odds</td><td class="num">' + (m.token_odds * 100).toFixed(0) + '%</td><td class="num">' + money(r.implied_value_usd) + '</td><td>' + (band ? Math.round(band.rate * 100) + '% peers ' + band.lo + '-' + (band.hi >= 1e9 ? '1096+' : band.hi) + 'd | n=' + band.n + ' | Brier ' + R.validation.odds.fold_brier[0].toFixed(3) + '/' + R.validation.odds.fold_brier[1].toFixed(3) : 'age unreported - overall peer rate') + '</td></tr>' +
+      '<tr><td><b>Implied value</b></td><td class="num"><b>' + money(r.implied_value_usd) + '</b></td><td class="num">-</td><td>Rank ' + r.rank_min + '-' + r.rank_max + ' | 200 refits | ' + Math.round(R.validation.bootstrap_coverage * 100) + '% held-out in P25-P75</td></tr>' +
       '</tbody></table></div>' +
       '<p class="hint">' + esc(checkLine) + '</p>' +
-      '<p class="hint">Tested, not used: 7-day growth (Brier gain 0.004, penalises fast growers) · chain count (no gain). Rank range = order across 200 refits; it is wide when the top values are close.</p>' +
+      '<p class="hint">Diuji, tidak dipakai: pertumbuhan 7 hari, jumlah chain. Rank range lebar bila nilai teratas berdekatan.</p>' +
       '<h2>On the size curve</h2>' +
       '<div class="chartbox"><div id="detailChart"></div>' +
-      '<p class="hint">Fitted multiple against the 94 priced comps. Titik amber = ' + esc(r.name) + ' (implied value). Pita = P25–P75 prediktif.</p></div>' +
+      '<p class="hint">Multiple lawan 94 comps. Titik amber = ' + esc(r.name) + ' (implied). Pita = P25-P75.</p></div>' +
       '<h2>Nearest priced peers</h2>' +
-      '<p class="hint">Same category first, then nearest by TVL.</p>' +
+      '<p class="hint">Kategori sama dulu, lalu TVL terdekat.</p>' +
       '<div class="tablewrap"><table class="peers"><thead><tr><th>Protocol</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Multiple</th><th class="num">Held-out model</th><th class="num">Miss</th></tr></thead><tbody>' + peerRows + '</tbody></table></div>' +
       '</div><div class="dright">' +
       '<h2>Farm verdict: ' + e.verdict + '</h2>' +
-      '<p class="hint">The modelled drop of ' + money(e.modelled_drop_usd) + ' ' + (e.net_of_fees_usd >= 0 ? 'covers fees (' + money(e.fees_usd) + ')' : 'does not cover fees (' + money(e.fees_usd) + ')') + (e.net_after_tbill_usd >= 0 ? ' and the T-bill carry (' + money(e.tbill_carry_usd) + ')' : ' but not the T-bill carry (' + money(e.tbill_carry_usd) + ')') + ' on a ' + money(e.deposit_usd) + ' plan deposit.</p>' +
+      '<p class="hint">Modelled drop ' + money(e.modelled_drop_usd) + ' ' + (e.net_of_fees_usd >= 0 ? 'menutup fees (' + money(e.fees_usd) + ')' : 'tidak menutup fees (' + money(e.fees_usd) + ')') + (e.net_after_tbill_usd >= 0 ? ' dan carry T-bill (' + money(e.tbill_carry_usd) + ')' : ' tapi bukan carry T-bill (' + money(e.tbill_carry_usd) + ')') + ' pada deposit ' + money(e.deposit_usd) + '.</p>' +
       '<div class="verdictbox">' +
       '<div class="dcell"><span class="k">AT RISK</span><b>' + money(e.deposit_usd) + '</b></div>' +
       '<div class="dcell"><span class="k">FEES</span><b>' + money(e.fees_usd) + '</b></div>' +
@@ -455,15 +486,15 @@
       '<div class="dcell"><span class="k">NET / BULAN</span><b class="' + (e.net_per_month_usd >= 0 ? 'pos' : 'neg') + '">' + money(e.net_per_month_usd) + '</b></div>' +
       '<div class="dcell"><span class="k">GAS CHAIN</span><b>' + esc(e.gas_chain || r.econ.gas_chain) + ' $' + r.econ.gas_per_tx_usd.toFixed(2) + '/tx</b></div>' +
       '</div>' +
-      '<p class="hint">Fees: ' + e.tx_total + ' transaksi × $' + r.econ.gas_per_tx_usd.toFixed(2) + ' = ' + money(e.fees_usd) + ' (' + e.tx_breakdown + ') · Hands-on: 45 min setup + exit, then 10 min/week (checks included).</p>' +
-      '<h2>Sensitivity — net after T-bill by drop share and deposit</h2>' +
-      '<p class="hint">Plan cap $' + plan.cap.toLocaleString('en-US') + ', ' + plan.weeks + ' weeks. Deposit di sini skenario, tanpa batas cap.</p>' +
+      '<p class="hint">Fees: ' + e.tx_total + ' transaksi x $' + r.econ.gas_per_tx_usd.toFixed(2) + ' = ' + money(e.fees_usd) + ' (' + e.tx_breakdown + ') | Hands-on: 45 menit setup + exit, lalu 10 menit/minggu.</p>' +
+      '<h2>Sensitivitas - net setelah T-bill</h2>' +
+      '<p class="hint">Plan cap $' + plan.cap.toLocaleString('en-US') + ', ' + plan.weeks + ' minggu. Deposit di sini skenario.</p>' +
       '<div class="tablewrap"><table class="sens"><thead>' + sensHead + '</thead><tbody>' + sensRows + '</tbody></table></div>' +
-      '<p class="hint">Break-evens: pays at a drop share of ' + (e.breakeven_share * 100).toFixed(1) + '% · ' + beOdds + ' · from a launch worth ' + money(e.breakeven_launch_usd) + '. Exit trigger: stop adding if TVL falls below ' + money(e.exit_tvl_usd) + ' (a 5th-percentile weekly drop, ' + R.validation.p5_weekly_change_pct.toFixed(2) + '%).</p>' +
-      '<h2>Farm plan — 8 steps</h2>' +
-      '<p class="hint">Costed on ' + esc(r.econ.gas_chain) + ', its cheapest chain ($' + r.econ.gas_per_tx_usd.toFixed(2) + ' per transaction). Plan ' + money(plan.cap) + ' · ' + (plan.share * 100).toFixed(1) + '% · ' + plan.weeks + ' minggu.</p>' +
+      '<p class="hint">Break-even: drop share ' + (e.breakeven_share * 100).toFixed(1) + '% | ' + beOdds + ' | luncur ' + money(e.breakeven_launch_usd) + '. Exit trigger: berhenti menambah bila TVL di bawah ' + money(e.exit_tvl_usd) + ' (drop mingguan persentil-5, ' + R.validation.p5_weekly_change_pct.toFixed(2) + '%).</p>' +
+      '<h2>Farm plan - 8 steps</h2>' +
+      '<p class="hint">Biaya di ' + esc(r.econ.gas_chain) + ', chain termurah ($' + r.econ.gas_per_tx_usd.toFixed(2) + '/tx). Plan ' + money(plan.cap) + ' | ' + (plan.share * 100).toFixed(1) + '% | ' + plan.weeks + ' minggu.</p>' +
       '<div class="tablewrap"><table class="plan"><thead><tr><th class="num">Step</th><th>When</th><th>What to do</th><th class="num">Cost</th><th class="num">Hands-on</th><th class="num">Tx</th></tr></thead><tbody>' + planRows + '</tbody></table></div>' +
-      '<p class="hint">“Pra-token” = snapshot tidak mencatat token — bukan bukti tidak ada. Periksa halaman resmi sebelum mengirim dana.</p>' +
+      '<p class="hint">"Pra-token" = snapshot tidak mencatat token - bukan bukti tidak ada. Periksa halaman resmi.</p>' +
       '</div></div>';
     renderSizeCurve($('detailChart'), r);
   }
@@ -477,8 +508,8 @@
     $('controls').style.display = (isDetail || isLedger || isLive || isModel) ? 'none' : 'flex';
     $('summaryLine').style.display = (isDetail || isLedger || isLive || isModel) ? 'none' : '';
     $('gasNote').style.display = (isDetail || isLedger || isLive || isModel) ? 'none' : '';
-    var modelbar = document.querySelector('.modelbar');
-    if (modelbar) modelbar.style.display = isDetail ? 'none' : '';
+    var mb = document.querySelector('.modelbar');
+    if (mb) mb.style.display = isDetail ? 'none' : '';
     $('detailView').hidden = !isDetail;
     $('ledgerView').hidden = !isLedger;
     $('liveView').hidden = !isLive;
@@ -525,14 +556,10 @@
     var g = {};
     R.validation.gas.forEach(function (x) { g[x.chain] = x.usd_per_tx; });
     var parts = [];
-    if (g.Monad !== undefined) parts.push('Monad $' + g.Monad.toFixed(2));
-    if (g.Solana !== undefined) parts.push('Solana $' + g.Solana.toFixed(2));
-    if (g.Base !== undefined) parts.push('Base $' + g.Base.toFixed(2));
-    if (g.Arbitrum !== undefined) parts.push('Arbitrum $' + g.Arbitrum.toFixed(2));
-    if (g.Optimism !== undefined) parts.push('Optimism $' + g.Optimism.toFixed(2));
-    if (g.Ethereum !== undefined) parts.push('Ethereum $' + g.Ethereum.toFixed(2));
-    if (g.Bitcoin !== undefined) parts.push('Bitcoin $' + g.Bitcoin.toFixed(2));
-    return 'Gas per tx on each protocol\u2019s cheapest chain (' + parts.join(', ') + '); hands-on: 45 min setup + exit, then 10 min/week.';
+    ['Monad', 'Solana', 'Base', 'Arbitrum', 'Optimism', 'Ethereum'].forEach(function (c) {
+      if (g[c] !== undefined) parts.push(c + ' $' + g[c].toFixed(2));
+    });
+    return 'Gas per tx di chain termurah tiap protokol (' + parts.join(', ') + '); hands-on 45 menit + 10 menit/minggu.';
   }
   function download(name, text, type) {
     var blob = new Blob([text], { type: type });
@@ -569,7 +596,6 @@
     download('token-radar-board.json', JSON.stringify({ as_of: R.as_of, plan: plan, rows: rows }, null, 2), 'application/json');
   }
 
-  // Header stats.
   $('asOf').textContent = R.as_of;
   $('footAsOf').textContent = R.as_of;
   $('statProtocols').textContent = R.counts.protocols;
@@ -579,7 +605,6 @@
   $('gasNote').textContent = gasNoteText();
   fillSelects();
 
-  // Controls.
   $('q').addEventListener('input', function () { state.q = $('q').value; writeHash(); renderBoard(); });
   $('category').addEventListener('change', function () { state.category = $('category').value; writeHash(); renderBoard(); });
   $('chain').addEventListener('change', function () { state.chain = $('chain').value; writeHash(); renderBoard(); });
@@ -625,3 +650,4 @@
   window.addEventListener('hashchange', route);
   route();
 })();
+

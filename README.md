@@ -127,6 +127,22 @@ Dashboard juga menampilkan tabel sensitivitas (net setelah T-bill per
 drop share dan deposit), break-even, kurva ukuran dengan 94 comps,
 dan 5 Marginal terdekat ("Closest marginals").
 
+## Grafik radar — tiga teratas
+
+Di tab Model & validasi, grafik radar (SVG murni, tanpa library
+eksternal) membandingkan tiga baris teratas board — Steakhouse
+Financial, Sentora Curator, Gauntlet — pada 8 sumbu, masing-masing
+dinormalisasi 0–1 dari angka board yang sama: 01 TVL (log, min–max
+board), 02 Peluang token (odds 0–1), 03 Nilai tersirat (log, min–max
+board), 04 Pertumbuhan 7 hari (dibatasi ±30%, tanpa data = 0,5 netral),
+05 Umur tanpa token (÷ umur maksimum), 06 Jumlah chain (log ÷ log
+maksimum), 07 Kekuatan kategori (efek kategori + 0,5), 08 Net farm per
+bulan (min–max board, rencana default). Radar bukan skor baru — hanya
+gambar dari angka yang sama. Ketiga poligonnya saling berimpit di
+sebagian besar sumbu karena ketiganya sama-sama besar dan berpeluang
+tinggi; perbedaannya terlihat di sumbu 04, 05, 06, dan 07.
+Screenshot keempat (4-radar.png) menunjukkan radar ini.
+
 ## Menjalankan
 
 ```sh
